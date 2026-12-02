@@ -73,8 +73,8 @@ Three facts frame every recommendation below:
 | Kernel source | `linux-7.2.tar.xz` from kernel.org (`BR2_LINUX_KERNEL_CUSTOM_TARBALL`) | mainline |
 | Config | `linux-rocknix.config`: **8,565 lines, ~2,011 `=y`, 267 `=m`** — ROCKNIX's whole distro config | ROCKNIX |
 | Config fragments | `linux-banana.fragment` (55 lines), `linux-qemu.fragment` (25) | **Banana** |
-| Patches | `linux-patches/`: **45 at the 7.2 import**, ~4,700 added lines | **34 named outside authors** (23 by one SM4450 bring-up author, sunshineinabox; the 2,152-line interconnect driver is Qualcomm's), **2 Banana's own** (the aw88166 audio patches, old-dir numbers 0062/0063), **9 Tom's own** (0011, 0018, 0030, 0046–0049, 0051, 0052: no `From:` line, Tom's work per the owner, 2026-11-10); none of the 45 is by Jorre |
-| Device tree | `dts/qcom/sm4450-retroid-pocket-classic*.dts[i]`: 3,328 lines, BSD-3-Clause | adapted, in-tree here |
+| Patches | `linux-patches/`: **45 at the 7.2 import**, ~4,700 added lines | **34 named outside authors** (23 by one SM4450 bring-up author, sunshineinabox; the 2,152-line interconnect driver is Qualcomm's), **2 Banana's own** (old-dir 0062, the aw88166 clock-lock; 0063, q6apm graph-close logging), **9 Tom's own** (0011, 0018, 0030, 0046–0049, 0051, 0052: no `From:` line, Tom's work per the owner, 2026-11-10); none of the 45 is by Jorre |
+| Device tree | `dts/qcom/sm4450-retroid-pocket-classic*.dts[i]`, BSD-3-Clause | adapted, in-tree here |
 | Kernel image | `Image` ~**30.7 MB** (slot status), plus modules | — |
 | Bootloader | OpenABL (`arm-efi`, `extlinux.conf`) | OpenABL project |
 
@@ -85,7 +85,7 @@ The patches by area (what each phase would touch):
 | SoC enablement (clocks, regulators, power domains, interconnect, IOMMU, PHYs, remoteproc) | 0002–0008, 0011–0014, 0017–0018, 0022, 0040–0043, 0060 | ~2,600 | generic SM4450 support; belongs upstream |
 | Display + GPU (DPU, a613, panel CH13726A) | 0001, 0009, 0010, 0015, 0019 | ~500 | panel timings are this device's |
 | Input (rsinput pad, touch power) | 0016, 0059, 0061 | ~810 | the pad driver is the device's identity |
-| Audio (I2S clocks, AW88166, WCD937x, SoundWire, q6apm) | 0030–0034, 0039, 0056 | ~480 | |
+| Audio (I2S clocks, AW88166, WCD937x, SoundWire, q6apm) | 0030–0034, 0039, 0056, 0062, 0063 | ~480 | two are Banana's |
 | Wi-Fi/Bluetooth, USB-C, battery | 0024, 0045–0049, 0051–0054 | ~290 | |
 | Scheduler hints (cpu capacity, energy model in DT) | 0057 | 17 | |
 

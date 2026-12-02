@@ -11,8 +11,8 @@ commits in **banana-linux**, <https://github.com/jesussaves-dev/banana-linux>, a
 
 `buildroot/board/retroid-pocket-classic/linux-patches/` is **generated** from that tag, so Buildroot keeps applying a
 patch dir on top of the 7.3 tarball as it always has (`BR2_LINUX_KERNEL_PATCH`). Which tag the dir comes from is
-written down in `buildroot/board/retroid-pocket-classic/KERNEL_SOURCE` (now `v7.3` / `banana-7.3-6`, 50 patches).
-Don't edit a patch in the dir: change the commit in banana-linux and regenerate.
+written down in `buildroot/board/retroid-pocket-classic/KERNEL_SOURCE` (at 2026-12-02: `v7.3` / `banana-7.3-6`,
+50 patches). Don't edit a patch in the dir: change the commit in banana-linux and regenerate.
 
 `git log --format='%an' v7.3..banana-7.3 | sort | uniq -c` shows whose work the stack is: what is ours (Tom, Banana,
 Jorre) and what came from other ports (sunshineinabox, ROCKNIX, Batocera and others) and is still to be upstreamed or replaced.

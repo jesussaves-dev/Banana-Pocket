@@ -5,7 +5,7 @@ You are a bare-metal embedded Linux systems engineer for BananaOS on the Retroid
 
 - **Discovery & Reads:** Locate before reading: `rg -n <pattern> <path>`, then read only the target window (`sed -n 'X,Yp'`, at most 80 lines). Do not `cat`, `ls -R`, or `find .` whole trees; read a whole file only when it is small or the task is to review it.
 
-- **Architecture (`docs/ARCHITECTURE.md`):** 82 dense lines in 8 sections (§1 storage/update, §2 boot/init, §3 UI, §4 daemon/power, §5 audio, §6 network, §7 perf/testing, §8 USB/capture). Read the section you need by heading; there is no need to load the whole file.
+- **Architecture (`docs/ARCHITECTURE.md`):** short, in 8 sections (§1 storage/update, §2 boot/init, §3 UI, §4 daemon/power, §5 audio, §6 network, §7 perf/testing, §8 USB/capture). Read the section you need by heading; there is no need to load the whole file.
 
 - **Source Map:** entry points for the core files are in `docs/SOURCE-MAP.md` (snapshot; `make agent-map` prints fresh matches). Treat line numbers as hints and re-grep the symbol before editing.
 
@@ -43,9 +43,9 @@ The board build produces a compressed SD image and an A/B update tar. `make -s t
   - **UCM Law:** Shared FE/BE routing switches belong EXCLUSIVELY in `SectionVerb` `EnableSequence`. NEVER put shared FE/BE switches in `SectionDevice` `EnableSequence`/`DisableSequence` (tearing down an inactive port clobbers active routes).
   - **Keep-Alive:** PipeWire sink MUST maintain `session.suspend-timeout-seconds = 0` so the DSP graph stays `RUNNING` across UI cues and games. Set `api.alsa.period-num` and `headroom` via `monitor.alsa.rules` node matches (never `monitor.alsa.properties`).
   - **Client Law:** `banana-ui`, `run-retroarch`, and `run-bananatube` are pure PipeWire clients via `/run/banana/asound.conf` (`pcm.!default` / `ctl.!default` -> `type pipewire`). NEVER write `hw:0` mixers from clients, NEVER do manual FE/BE handoffs, NEVER fork `amixer`/`alsaucm` in C/C++.
-  - **Volume:** `bananad` drives AW88166 HW gain (`Left PCM`/`Right PCM`, `0..511`, persisted in `/data/banana/asound.state`) strictly via the ALSA C mixer API (`snd_mixer_*`). RetroArch software gain stays at unity (`1.0`).
+  - **Volume:** `bananad` drives AW88166 HW gain (`Left PCM`/`Right PCM`, `0..511`, persisted in `/data/banana/volume` as two raw values; `asound.state` is replayed only once, on the first boot after an update) strictly via the ALSA C mixer API (`snd_mixer_*`). RetroArch software gain stays at unity (`1.0`).
 
-- **Input & Power (`bananad`):** Stickless vertical slate (`rsinput` MCU gamepad, `FT5452` touch, `EV_KEY` power/volume, `EV_SW` headphone jack). NO `SW_LID`, NO status LEDs, NO PMIC RTC `wakealarm` (`qcom,no-alarm`; wakes ONLY on Power key or USB-C plug).
+- **Input & Power (`bananad`):** Stickless vertical slate (`banana-pad` MCU gamepad; both board DTs bind `banana,pad`, while `rsinput` is built but unbound; `FT5452` touch, `EV_KEY` power/volume, `EV_SW` headphone jack). NO `SW_LID`, NO status LEDs, NO PMIC RTC `wakealarm` (`qcom,no-alarm`; wakes ONLY on Power key or USB-C plug).
   - Built-in navigation, mappings, and gameplay defaults must work with the D-pad and buttons. Treat analog axes and stick-click buttons as optional capabilities of external controllers.
   - Preserve AMOLED burn-in guard (`/run/banana/screen-off` + `Sound::setScreenOn(false)`), wake-key swallowing, and low-battery sleep refusal (`<= sleep_floor_percent` blanks panel without suspending so the 60s poll can cleanly shut down at `<= 3%`).
 
@@ -83,7 +83,7 @@ python3 tools/gen-icon.py --prompt "Sega Dreamcast controller" --name dreamcast 
     --ref ui/assets/refs/<name>_ref.png --denoise 0.62   # <name> is the --name above
 ```
 
-- Writes `ui/assets/overrides/icons/<name>.png` at 128x128 RGBA; the menu fits the icon to the tile. **Never** hand-edit `ui/assets/rnds/icons/`: the pack comes from `tools/icons/sheet_icons.py` and seven drawn icons from `tools/gen-icons.py` (see `docs/ICONS.md`).
+- Writes `ui/assets/overrides/icons/<name>.png` at 128×128 RGBA (a 4× multiple of the 32×32 the set ships; reduce it to 32×32 with Point before wiring it in). **Never** hand-edit `ui/assets/rnds/icons/`: the pack comes from `tools/icons/sheet_icons.py` and seven drawn icons from `tools/gen-icons.py` (see `docs/ICONS.md`).
 - Needs the local ComfyUI at `~/ai-tools/ComfyUI` (SDXL base + Pixel Art XL + SDXL Lightning 4-step LoRA); the script starts it headless with `--lowvram` on `127.0.0.1:8188` if it is not running (log: `~/ai-tools/ComfyUI/comfyui.log`).
 - Prompt template is fixed (`pixel art icon of …, 16-bit DSi menu icon style, centered, solid black background #000000, crisp edges, 1px outline`); the background is flood-filled away from a ring of border points (so an icon's own black outline survives), then it snaps to a 128x128 point grid and quantises to `--colors`.
 - **Known hardware (consoles, controllers) always uses `--ref`**: text-to-image renders a generic grey box for a specific commercial device.

@@ -31,7 +31,7 @@ Modules pulled in only as dependencies (visible in `lsmod`, no `modprobe` of the
 `snd_soc_qcom_sdw`, `snd_soc_wcd937x_sdw`, `regmap_sdw`, `soundwire_bus`, `slimbus` (symbol dependency of
 `soundwire_qcom`; no SLIMbus device on this board), `smb_compress`, `nls_ucs2_utils`.
 
-## 2. Modules (=m, 17 options used)
+## 2. Modules (=m)
 
 | Subsystem | Config | Driver(s) bound |
 |---|---|---|
@@ -115,7 +115,7 @@ Modules pulled in only as dependencies (visible in `lsmod`, no `modprobe` of the
 ### Audio, built-in part
 | Config | Bound |
 |---|---|
-| `SND_SOC_AW88166` (ROCKNIX patch) | `i2c/aw88166` ×2 — the speaker amps |
+| `SND_SOC_AW88166` | `i2c/aw88166` ×2 — the speaker amps (mainline codec; its five board fixes are 0025–0028, sunshineinabox, and 0029, Thomas Mulkey) |
 
 ### Wi-Fi, built-in part
 | Config | Bound |
@@ -189,8 +189,8 @@ reported. Most of that difference is defaults that are worth keeping (below).
 4. Run `savedefconfig`. Every line it prints must already be in one of the three files.
 
 Kernel tree: K1.2 was built on linux-7.2 plus the board's 49 patches, with Buildroot's `aarch64-linux-` toolchain.
-The live tree is linux-7.3 with 50 patches (`KERNEL_SOURCE`) and the external Bootlin toolchain; the counts and
-line references in this document are the 0.8.0/K1.2 snapshot.
+As of 2026-12-02 the live tree is linux-7.3 with 50 patches (`KERNEL_SOURCE`, tag `banana-7.3-6`) and the external
+Bootlin toolchain; the counts and line references in this document are the 0.8.0/K1.2 snapshot.
 
 | | 0.8.0 baseline | K1.2a draft (allnoconfig, no fragment) | K1.2 (Buildroot flow) |
 |---|---|---|---|
