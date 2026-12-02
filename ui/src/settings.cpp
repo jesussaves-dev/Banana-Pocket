@@ -595,6 +595,13 @@ namespace banana
 			}
 			if (fd >= 0) ::close(fd);
 		}
+		// A headless test runs on this machine, whose wlan0 is the machine's own -- a different address on every host,
+		// and the web page's QR code is built from it. BANANA_IP, when set (even empty), pins the address instead.
+		if (const char* pinned = getenv("BANANA_IP"))
+		{
+			ip = pinned;
+			wifiInfo = !ip.empty() ? "Connected: " + ip : (state.empty() ? "Off" : "Not connected");
+		}
 		// two lines of the strip (~34 characters each): version and slot, then the model. Battery is in the status bar.
 		std::ostringstream a;
 		a << "Banana Pocket " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << ", " << (model.empty() ? "handheld" : model) << ".";
