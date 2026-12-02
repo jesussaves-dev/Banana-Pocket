@@ -117,6 +117,7 @@ test: ui bananad probe check-kver
 	system/tests/rpc-thermals-test.sh
 	system/tests/run-banana-tube-test.sh
 	system/tests/run-backup-test.sh
+	system/tests/update-sign-test.sh
 	system/tests/sound-config-test.sh
 	system/tests/web-test.sh
 	system/tests/store-test.sh

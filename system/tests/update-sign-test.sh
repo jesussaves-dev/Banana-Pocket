@@ -47,4 +47,20 @@ BANANA_RUN=$T/run BANANA_UPDATES=$T/u sh "$UP" prune >/dev/null 2>&1 && ok "prun
 kill $HOLD 2>/dev/null; pkill -f "sleep 31" 2>/dev/null; wait $HOLD 2>/dev/null; sleep 0.2
 # the lock is released after a failed run: the next one gets past it
 run "$T/p2" | grep -q "another update" && bad "lock stuck after a failure" || ok "lock released after failure"
+# a tar such as a release ships (banana-<board>-<version>.update.tar): unpacked, then the same gate. An archive with
+# a symlink (or a member that climbs out of the unpack directory) is refused before anything is unpacked: this runs
+# as root and the signature is inside the archive, so it cannot be checked first
+mkpkg "$T/p7"
+openssl pkeyutl -sign -rawin -inkey "$T/good.pem" -in "$T/p7/sha256sums" -out "$T/p7/sha256sums.sig"
+tar -cf "$T/banana-test-9.9.9.update.tar" -C "$T" p7
+run "$T/banana-test-9.9.9.update.tar" | grep -q "no partition" && ok "a tar package unpacks" || bad "a tar package did not unpack"
+mkdir -p "$T/link"; ln -s /etc/passwd "$T/link/passwd"
+tar -cf "$T/link.update.tar" -C "$T/link" .
+run "$T/link.update.tar" | grep -q "link or a special file" && ok "a tar with a link refused" || bad "a tar with a link accepted"
+mkdir -p "$T/esc"; echo x > "$T/esc/f"
+tar -cf "$T/esc.update.tar" -C "$T/esc" --transform 's,^f$,../pwn,' f
+run "$T/esc.update.tar" | grep -q "unsafe path" && ok "a tar that climbs out refused" || bad "a climbing tar accepted"
+mkdir -p "$T/hard"; echo x > "$T/hard/f"; ln "$T/hard/f" "$T/hard/g"
+tar -cf "$T/hard.update.tar" -C "$T/hard" .
+run "$T/hard.update.tar" | grep -q "link or a special file" && ok "a tar with a hard link refused" || bad "a hard link accepted"
 exit $fails
