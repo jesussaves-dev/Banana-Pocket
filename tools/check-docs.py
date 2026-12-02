@@ -18,8 +18,10 @@ PREFIXES = ("docs/", "tools/", "ui/", "system/", "buildroot/", "app/", "site/")
 SCAN_EXT = (".md", ".html", ".c", ".h", ".cpp", ".py", ".sh", ".mk", ".in", ".conf", ".json")
 SCAN_DIRS = ("ui/src/", "system/", "tools/", "app/", "buildroot/package/", "site/", "docs/", ".github/")
 SKIP = ("docs/reports/", "ui/tests/golden/")
-# build outputs and local-only notes: named on purpose, never tracked
-ALLOW = ("ui/banana-ui", "ui/tests/out", "app/jukebox/jukebox", "tools/drm-plane-probe", "tools/route-probe", "tools/rpc-gpu-probe",
+# build outputs and local-only notes: named on purpose, never tracked. The parity copy AGENTS.md names and the icon
+# references tools/fetch-ref.py fetches are both deliberately absent from the tree (the second is in .gitignore).
+# An entry allows that path and anything under it, never a sibling that merely starts with the same text.
+ALLOW = ("ui/banana-ui", "ui/tests/out", "ui/assets/refs", "ui/rnds", "app/jukebox/jukebox", "tools/drm-plane-probe", "tools/route-probe", "tools/rpc-gpu-probe",
          "docs/superpowers/", "output/",
          "app/src/main/res/")  # JorreFog/helios's tree, credited in THIRD_PARTY.md
 
@@ -45,6 +47,15 @@ def tracked():
 def exists(path, files, dirs):
     path = os.path.normpath(path)
     return path in files or path in dirs
+
+
+def allowed(path):
+    """An ALLOW entry covers that path and anything under it, never a sibling that merely shares its prefix."""
+    for a in ALLOW:
+        a = a.rstrip("/")
+        if path == a or path.startswith(a + "/"):
+            return True
+    return False
 
 
 def placeholder(p):
@@ -80,7 +91,7 @@ def main():
                 refs.append(m)
             for r in refs:
                 r = re.sub(r":\d+(-\d+)?$", "", r)
-                if not r or r.startswith(ALLOW) or exists(r, files, dirs):
+                if not r or allowed(r) or exists(r, files, dirs):
                     continue
                 # a patch named by its number (buildroot/patches/retroarch/0013) or a file by its stem
                 if any(t.startswith(os.path.normpath(r) + c) for t in files for c in "-. "):
