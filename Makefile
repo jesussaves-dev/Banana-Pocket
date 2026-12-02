@@ -121,6 +121,7 @@ test: ui bananad probe check-kver
 	system/tests/web-test.sh
 	system/tests/store-test.sh
 	system/bananad/tests/hud-test.sh
+	system/bananad/tests/pid-test.sh
 	ui/tests/run.sh
 
 # The sound chain on the handheld, end to end: the server, ALSA's default, the sink, the amp's gain, the AudioReach
