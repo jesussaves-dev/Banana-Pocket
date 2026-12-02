@@ -449,6 +449,14 @@ XML
     done
     sed -i "s|^ *theme *=.*|theme = dark|" "$FX/data/settings.conf"
     rm -rf "$FX/data/cheevos" "$FX/roms/ngp/gamelist.xml"
+    # a theme from the card is untrusted: a 200k-deep object overflowed the reader's stack and the menu never came
+    # back (init respawns it into the same file). The reader now caps nesting as json.cpp does; the menu must start.
+    awk 'BEGIN{for(i=0;i<200000;i++)printf "{\"a\":"; printf "1"; for(i=0;i<200000;i++)printf "}"}' > "$OUT/deep-theme.json"
+    "$HERE/banana-ui" --headless "$OUT/$size-deep-" --size 640x557 --assets "$HERE/assets/rnds" \
+        --systems "$HERE/tests/systems.conf" --roms "$FX/roms" --data "$FX/data" --theme "$OUT/deep-theme.json" \
+        --script "home 0; shot home" 2> "$OUT/$size-deep.log" ||
+        { echo "FAIL $size: a deeply nested theme killed the menu"; fail=1; }
+    [ -s "$OUT/$size-deep-home.png" ] || { echo "FAIL $size: no frame after a deeply nested theme"; fail=1; }
     # halfway through the launch the street's mosaic has the picture in square blocks (8 to 16 units, 32 to 64 px
     # here): the shot equals itself sampled down to one pixel a block and back up, for one of those block sizes
     f=$OUT/$size-street-launch.png; mos=0
