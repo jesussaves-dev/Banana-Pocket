@@ -1,7 +1,7 @@
 # Languages
 
-The menu has a language setting: English (the original), Spanish and German. The main **Settings** list is translated;
-the rest of the menu is phase 2, first in line after 1.0 (`docs/ROADMAP.md`).
+The menu has a language setting: English (the original), Spanish and German. Most of the menu goes through `tr()`;
+each catalog has 268 of the 277 keys (the nine still missing are listed under *What is not translated yet*).
 
 **Rule:** every new user-facing string goes through `tr()` with its `es` and `de` entries in the same change, so the
 untranslated list below only shrinks.
@@ -33,7 +33,7 @@ are fine, and it must be UTF-8.
 - every key in `es`/`de` must exist in `en` (a typo or a removed string fails);
 - every key in `en` must still appear in `ui/src` (a reworded English string fails instead of silently falling back);
 - `en` maps each key to itself, values are non-empty strings, each catalog has a `name`;
-- coverage is printed (`181/191 strings`), so a half-finished translation is visible but not a failure.
+- coverage is printed (`268/277 strings`), so a half-finished translation is visible but not a failure.
 
 The headless menu test also loads the German catalog once and checks the `i18n: de (N strings)` log line.
 
@@ -53,6 +53,7 @@ literal in `en.json`. Cased variants share one key: write `"No achievements yet"
 
 ## What is not translated yet
 
-- The menu's own chrome (home screen, splash, OSD) and the sub-pages of Settings (Network, Update, Setup, States).
-- System and app names (`systems.conf`, app manifests) and BananaTube.
-- Date and time formats (month names, AM/PM).
+Nine keys (2026-12-02): the save-state rows (`Save states`, `Saved for this game`, `No save states for this game.`),
+the update rows (`Check for updates`, `Update packages`), `Networks` and `Searching...`, and `Copy`/`Skip`.
+Date and time formats (month names, AM/PM) are also still English. Proper nouns and console names stay as they are
+in all three catalogs by design.

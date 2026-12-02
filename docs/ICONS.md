@@ -23,9 +23,7 @@ The theme reads one PNG per entry and draws it at a fixed size on the panel, so 
 source. Sizes in use:
 
 - **32×32** — the whole current set: BenJelter's Console Icon Pack, what `gen-icons.py` draws, and Banana Pocket's own.
-- **larger, a multiple of 32** — also allowed, and it draws at the full tile size. `pixelContain`/`pixel` only grow a
-  small source in whole multiples, so a 32×32 icon draws 32 CSS px wide while a source at or above the tile box is
-  fitted to it with nearest-neighbour.
+- **larger, a multiple of 32** — also allowed, and the theme fits it to the tile. `pixelContain` grows a small source only in whole multiples (a 32×32 icon draws 32 CSS px wide) and fits a source at or above the box with nearest-neighbour; `pixel` always stretches to the box with nearest-neighbour; the other fits (`cover`, `contain`) resample. A 32×32 source is what the set is cut at; larger sources are fitted down in the shipped tiles (some 16×16 and 44×44 boxes resample even a 32×32 source).
 
 Transparency (alpha) is expected; the engine draws the icon on whatever the tile's background is.
 
@@ -54,7 +52,7 @@ The art in `overrides/icons` for the "new" systems came from an image model, the
    32 grid) — on a **solid background**.
 2. `convert src.png -alpha set -fuzz 12% -fill none -draw 'alpha 0,0 floodfill' -draw 'alpha W,0 floodfill' \
    -draw 'alpha 0,H floodfill' -draw 'alpha W,H floodfill' nb.png` to clear the background (skip if already
-   transparent), then `convert nb.png -filter point -resize 128x128 out.png`.
+   transparent), then `convert nb.png -filter point -resize 32x32 out.png`.
 
 Keep it flat: the engine's bilinear scaling softens gradients and shading, and they won't match the pixel-art set.
 
@@ -66,7 +64,7 @@ Every shelf Banana Pocket ships today has its own art (either a dedicated file o
 ## Missing dedicated icons (for future projects)
 
 These systems have **no icon of their own** yet; if a shelf is added for one, the theme shows the generic kind icon in
-brackets until art is made (a 128×128 PNG in `overrides/icons`, wired in `systems.cfg` as above).
+brackets until art is made (a 32×32 PNG in `overrides/icons` — the size the whole set uses — wired in `systems.cfg` as above).
 
 - **Sega** — `sg1000` (console), `saturn` ✓, `master system` ✓, `game gear` ✓ · have: 32X, Mega-CD, Dreamcast
 - **Nintendo** — `gc`/`gamecube` (disc), `wiiu` (disc), `switch` (disc), `virtualboy` (console), `gameandwatch`
@@ -83,4 +81,4 @@ brackets until art is made (a 128×128 PNG in `overrides/icons`, wired in `syste
   `apps`, `collection`, `fav`, `search`, `recent`.
 
 Where the BenJelter pack (the source of the good 32×32 ones) lacks a system, generate it as above; where it has it,
-prefer that (it matches the imported set, and can be upscaled to 128 with nearest).
+prefer that (it matches the imported set at 32×32).

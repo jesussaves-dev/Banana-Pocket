@@ -1,13 +1,13 @@
 # Performance baseline
 
 A host-side measurement of `banana-ui`, so a change can be told from a regression. It is **not** the handheld's
-numbers: it runs on a PC, headless, with no panel and no GPU. What it is good for is (a) the *ratio* between the
-640×480 and 1024×768 canvases and (b) catching a change that makes the menu slower. The handheld's own costs are measured there, not here:
+numbers: it runs on a PC, headless, with no panel and no GPU. What it is good for is catching a change that makes
+the menu slower. The handheld's own costs are measured there, not here:
 the unit's numbers live in `docs/ROADMAP.md` (the sleep drain) and in the logs `tools/qemu-boot.sh` writes.
 
 ## Running it
 
-    make bench                 # 600 games, 3 runs, both canvas sizes
+    make bench                 # 600 games, 3 runs, the 640x557 canvas
     make bench BENCH_GAMES=200 # or: ui/tests/bench.sh 200 1
 
 `ui/tests/bench.sh` builds a synthetic library (sparse ROMs, no art), then runs banana-ui headless with the `boot`
@@ -44,11 +44,11 @@ What the numbers say:
 - **The first frame is the expensive part** (~10 ms at 640, ~45 ms at 768): the glyph and box rasterization, and it
   scales with the canvas area (2.56× more pixels ≈ 4.7× the time, so it is not linear — the raster glyph cache
   is per-size and rebuilt at the larger scale). This is why the boot animation is played *while* the menu is built
-  and the first frame is drawn under the iris, not on the panel: `irisToMenu()` in `src/main.cpp`.
+  and the first frame is drawn under the iris, not on the panel: `irisToMenu()` in `ui/src/boot_anim.cpp`.
 - **Idle frames cost nothing** (~0.07 ms, 598 of 600 screens unchanged): the draw-list diff holds, as
   `docs/ARCHITECTURE.md` claims (the "well under a millisecond on a PC").
 - **Scrolling is 1–3 ms**: ~41–49% of pixels redrawn — the list tiles and the shelf that moved, not the whole
-  screen. This is the number to watch for I-1 (SIMD `soft.cpp`) and I-4 (`kms.cpp` rotation).
+  screen. This is the number to watch when `soft.cpp` or the `kms.cpp` rotation changes.
 
 ## What a change moved (why this doc exists)
 
@@ -70,9 +70,9 @@ device, not here.
 
 > **Verifying pixel-exactness across a rebuild:** the renderer is *not* byte-reproducible between two binaries of
 > different layout — GCC contracts some of the rasterizer's float math into FMA at `-O2`, and the pattern of contraction
-> shifts a glyph by a pixel. Two builds of the *same* source can render differently for that reason. To compare a
-> build against another, build both with `CXXFLAGS="-O2 -ffp-contract=off"`; then the same screens come out
-> identical. (`make test` does not compare against golden images, so this only matters when verifying a change.)
+> shifts a glyph by a pixel. Two builds of the *same* source can render differently for that reason. `make test` only
+> compares 32x24 grey thumbnails with a 0.04 RMSE tolerance, so a one-pixel shift can pass it; to compare two builds
+> byte for byte, build both with `CXXFLAGS="-O2 -ffp-contract=off"`; then the same screens come out identical.
 
 ## Re-baselining
 

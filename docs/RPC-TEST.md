@@ -13,7 +13,8 @@ internal Android is there.
 - [ ] The panel lights up and the Banana Pocket splash plays (white screen, BANANA flying in, sparkle, the banana bunch)
 - [ ] The menu comes up **upright** and fills the panel, not sideways or upside down
       (if it is turned: add `banana.rotate=0`, `90`, `180` or `270` to the `APPEND` lines in
-      `/boot/extlinux/extlinux.conf` -- no rebuild needed)
+      `extlinux/extlinux.conf` on the card's **BANANA-BOOT** partition, from a computer -- `/boot` is mounted
+      read-only on the handheld -- and reboot; no rebuild needed)
 - [ ] The first-time setup runs: Wi-Fi lists networks, the time zone changes the clock
 - [ ] The menu's text and art are sharp (the UI draws at 1240x1080, 1.9375x the 640-wide layout)
 
@@ -70,12 +71,12 @@ log back (a line a second: every thermal zone, the fan's duty and tachometer, th
     scp tools/rpc-thermals.sh root@169.254.170.2:/data/
     ssh root@169.254.170.2 sh /data/rpc-thermals.sh 600 > thermals.txt
 
-The curve itself is in the rev Q DTS (`.../sm4450-retroid-pocket-classic-revq.dts`): off below 60 C, then 60/120/180/255
-of the fan's range at 60/70/80/88 C, `step_wise`. Tune the trips there and rebuild.
+The curve itself is in the rev Q DTS (`.../sm4450-retroid-pocket-classic-revq.dts`): off below 50 C, then
+60/120/180/255 of the fan's range at 50/58/70/85 C, `step_wise`. Tune the trips there and rebuild.
 
 ## Card and data
 
-- [ ] Games on the card's `banana-data` partition show in the library
+- [ ] Games on the card's data partition (the `BANANA` drive on a computer) show in the library
 - [ ] A save survives a reboot
 
 ## Updates

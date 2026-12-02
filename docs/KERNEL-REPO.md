@@ -5,30 +5,30 @@ commits in **banana-linux**, <https://github.com/jesussaves-dev/banana-linux>, a
 
 | ref | what |
 |---|---|
-| `v7.2` | mainline, as Linus tagged it |
-| branch `banana-7.2` | `v7.2` + the Banana commits, each with its original author |
-| tag `banana-7.2-N` | a released state of that branch; `N` goes up each time the patch dir is regenerated |
+| `v7.3` | mainline, as Linus tagged it |
+| branch `banana-7.3` | `v7.3` + the Banana commits, each with its original author |
+| tag `banana-7.3-N` | a released state of that branch; `N` goes up each time the patch dir is regenerated |
 
 `buildroot/board/retroid-pocket-classic/linux-patches/` is **generated** from that tag, so Buildroot keeps applying a
-patch dir on top of the 7.2 tarball as it always has (`BR2_LINUX_KERNEL_PATCH`). Which tag the dir comes from is
-written down in `buildroot/board/retroid-pocket-classic/KERNEL_SOURCE`. Don't edit a patch in the dir: change the
-commit in banana-linux and regenerate.
+patch dir on top of the 7.3 tarball as it always has (`BR2_LINUX_KERNEL_PATCH`). Which tag the dir comes from is
+written down in `buildroot/board/retroid-pocket-classic/KERNEL_SOURCE` (at 2026-12-02: `v7.3` / `banana-7.3-6`,
+50 patches). Don't edit a patch in the dir: change the commit in banana-linux and regenerate.
 
-`git log --format='%an' v7.2..banana-7.2 | sort | uniq -c` shows whose work the stack is: what is ours (Tom, Banana,
+`git log --format='%an' v7.3..banana-7.3 | sort | uniq -c` shows whose work the stack is: what is ours (Tom, Banana,
 Jorre) and what came from other ports (sunshineinabox, ROCKNIX, Batocera and others) and is still to be upstreamed or replaced.
 
 ## Changing a patch
 
 ```sh
-git clone --depth 1 --branch banana-7.2 https://github.com/jesussaves-dev/banana-linux ~/banana-linux
-cd ~/banana-linux && git fetch --depth 1 origin tag v7.2     # the base, for v7.2..
+git clone --depth 1 --branch banana-7.3 https://github.com/jesussaves-dev/banana-linux ~/banana-linux
+cd ~/banana-linux && git fetch --depth 1 origin tag v7.3     # the base, for v7.3..
 # edit, then either a new commit, or fix an old one:
-git commit --fixup=<commit> && git rebase -i --autosquash v7.2
-git tag -a banana-7.2-2 -m "banana-7.2-2: <what changed>"
-git push origin banana-7.2 banana-7.2-2                       # (--force-with-lease after a rebase)
+git commit --fixup=<commit> && git rebase -i --autosquash v7.3
+git tag -a banana-7.3-7 -m "banana-7.3-7: <what changed>"
+git push origin banana-7.3 banana-7.3-7                       # (--force-with-lease after a rebase)
 
 cd ~/banana-rpc
-tools/kernel-patches-gen.sh ~/banana-linux v7.2 banana-7.2-2  # rewrites linux-patches/
+tools/kernel-patches-gen.sh ~/banana-linux v7.3 banana-7.3-7  # rewrites linux-patches/
 # bump BANANA_LINUX_TAG in KERNEL_SOURCE, build (make retroid-pocket-classic), boot (tools/qemu-boot.sh), commit
 ```
 
@@ -49,8 +49,9 @@ ignores the user and system git config:
 | `--attr-source=<tip>` | the kernel's `.gitattributes` (`diff=cpp`, `diff=dts`: function names in hunk headers) read from the tip, so a bare or shallow clone gives the same output as a worktree (needs git ≥ 2.40) |
 | `--no-renames --diff-algorithm=myers --encode-email-headers --filename-max-length=64` | git's defaults, spelled out so `diff.*` and `format.*` config cannot change them |
 
-Checked on 2026-11-16: the same 45 files come out of a full clone, a `--depth 46` bare clone (what CI fetches), and a
-v7.2 tarball tree that the patches were `git am`'d onto.
+Checked on 2026-11-16, at the 7.2 import (45 files): the same files came out of a full clone, a `--depth 46` bare
+clone (what CI fetches), and a v7.2 tarball tree that the patches were `git am`'d onto. The dir has since grown to
+50 patches on 7.3; the same checks apply.
 
 ## The import (banana-7.2-1)
 
@@ -62,7 +63,8 @@ old dir and of the new dir onto the 7.2 tarball give the same tree, `e50735681b3
 matches the old dir's too. Authorship:
 
 - `From:` kept where the patch had one.
-- Nine patches had none: 0011, 0018, 0030 (bare diffs), 0046–0049, 0051, 0052. They all arrived in Tom's 2026-10-27
+- Nine patches in the old dir had none: 0011, 0018, 0030 (bare diffs), 0046–0049, 0051, 0052 (old-dir numbers, before
+  the import renumbered the dir 0001–0045). They all arrived in Tom's 2026-10-27
   port checkpoint and are attributed to Tom. The three bare diffs were given subjects.
 - `Date:` kept where present. Otherwise it is the date the file was first committed to Banana-Pocket.
 - Committer Tom, committer date = author date, so the import is reproducible down to the commit ids.

@@ -17,8 +17,9 @@ The app is not a line in `/etc/banana/systems.conf`. `banana-ui` scans `/usr/sha
 /usr/bin/banana-tube                              the client (app/bananatube)
 ```
 
-The shelf draws the tile from the app folder itself: `app.json`'s `accent`, and the icon it names from the theme's
-icon set (`video.png`), so the tile has its own look. Drop another folder with an `app.json` (or an `app.conf`, or a freedesktop `.desktop`) into any of the three
+The shelf draws the tile from the theme's icon for `bananatube` (`ui/assets/rnds/systems.cfg` -> `bananatube.png`)
+and the app folder's `accent`; an `app.json` may also name its own `icon` in that folder. Drop another folder with
+an `app.json` (or an `app.conf`, or a freedesktop `.desktop`) into any of the three
 app folders and it appears on the shelf the same way, with no code change.
 
 The manifest keys are `id` (default: the folder name), `name`, `maker`, `run` (`%ROM%` is the marker file above),
@@ -104,7 +105,7 @@ four times a second over its IPC socket and seeks past a segment when it reaches
 only cuts segments out of downloads.) A skipped segment is not skipped again in the same playback. Its toast reads
 "Skipped sponsor (X to undo)".
 
-**Touch:** the panel's touchscreen is the FT5x06 (multitouch, `/dev/input/event*`). SDL2's **Wayland** backend does not
+**Touch:** the panel's touchscreen is the FT5452 (multitouch, driven by the generic `edt-ft5x06` driver, `/dev/input/event*`). SDL2's **Wayland** backend does not
 bind `wl_touch`, so the app receives no `SDL_FINGER` and no emulated pointer — `banana-tube` therefore
 reads the touchscreen from **evdev** itself, with the same mapping `banana-ui` uses: scale the raw axes to the panel's
 native mode (1080x1240), then turn them by the panel's rotation into the app surface's upright 1240x1080 space. The
@@ -113,8 +114,9 @@ turn defaults to 90 (the RPC's panel) and can be overridden on the card with `/d
 hit-testing share one set of geometry functions (`keyRect`/`actRect`/`resultsTop`), so a tap lands on exactly what is
 drawn. `BANANA_TUBE_TOUCH_DEBUG=1` logs each tap's mapped coordinates.
 
-During playback there is **no mpv OSC**: its buttons are tiny and its touch hit-testing drifted on this stack, so
-`banana-tube` runs mpv with `--no-osc` and drives playback itself from its own (verified) evdev touch. mpv's window
+During playback there is **no mpv OSC**: mpv is built without Lua (the image's Lua is WirePlumber's), so it ships
+none, and its buttons would be tiny on this panel anyway. `banana-tube` drives playback itself from its own
+(verified) evdev touch. mpv's window
 still covers the screen (so the app cannot draw an overlay), and the whole screen becomes the control surface, in four
 large zones:
 

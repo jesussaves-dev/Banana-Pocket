@@ -13,8 +13,8 @@ runs), and `run-port` for PortMaster.
 
 Before the launcher runs, banana-ui has:
 
-- closed its display (it is no longer DRM master; the panel is free), closed the input devices and the sound
-  device;
+- released the sound device (`Sound::release()`; the worker reopens it on the menu's next cue); the panel stays its own — the
+  compositor keeps DRM master and the game joins it as a Wayland client — and the input devices stay open;
 - set the system's clock profile (`banana-perf`, the `perf` in `systems.conf`);
 - written the game's pid to `/run/banana/game.pid`;
 - exported `BANANA_ROM` and `BANANA_SYSTEM` (the system's id, what `run-retroarch` reads for its per-system core),
@@ -26,10 +26,10 @@ The launcher runs in its own session (`setsid`), with signals at their defaults 
 
 | | |
 |---|---|
-| The panel | Through **`banana-ui`'s compositor**, which holds DRM master on the `msm` card (`/dev/dri/card1`) for the whole session and page-flips on vblank. RetroArch is one of its Wayland clients, so **everything** it draws -- the game, its menu, the OSD, the widgets -- is composed in the landscape shape the user is looking at and turned once, in `banana-ui`'s EGL pass, on the way to the portrait panel (the plane cannot rotate). `run-retroarch` therefore forces `video_rotation 0`; there is nothing above the compositor that wants a rotation. The CRT/LCD mask and colour profile in Settings > Shaders are drawn by the display after that, so they stack with any RetroArch shader. |
+| The panel | Through **`banana-ui`'s compositor**, which holds DRM master on the `msm` card (`/dev/dri/card1`) for the whole session and page-flips on vblank. RetroArch is one of its Wayland clients, so **everything** it draws -- the game, its menu, the OSD, the widgets -- is composed in the landscape shape the user is looking at and reaches the portrait panel (the plane cannot rotate) one of two ways: a Vulkan core (except `mupen64plus_next`) draws already turned -- `run-retroarch` sets `video_rotation 3` and writes `/run/banana/upright`, and the compositor presents that buffer as it is -- while a GL core keeps `video_rotation 0` and `banana-ui`'s EGL pass turns it. The CRT/LCD mask and colour profile in Settings > Shaders are drawn by the display after that, so they stack with any RetroArch shader. |
 | GPU | The Adreno a613 through Mesa's freedreno (A6xx), EGL on GBM, OpenGL ES 3.2, and **Turnip** (Mesa's freedreno Vulkan; Vulkan 1.0 on this part, the a6xx gen1 low block having no hardware multiview). SwanStation's Vulkan renderer runs at 60 fps at 4x through it. Software rendering is fine for the lighter cores. |
 | Touch | evdev; the panel's touchscreen is the FT5452, the only one, so its events are screen 0. It reports the panel's own (unrotated) axes, so coordinates need the same turn as the picture. |
-| Buttons | evdev, one device: the MCU's `rsinput` gamepad. A = `BTN_EAST`, B = `BTN_SOUTH`, X = `BTN_NORTH`, Y = `BTN_WEST`, d-pad = `BTN_DPAD_*`, L/R = `BTN_TL`/`BTN_TR`, L2/R2 = `BTN_TL2`/`BTN_TR2`, Start/Select = `BTN_START`/`BTN_SELECT`, F = `BTN_MODE`. Read it, never grab it (`EVIOCGRAB`): bananad reads the same device for the power button and the volume keys. The volume keys (`KEY_VOLUMEUP/DOWN`) and F + volume (brightness) are bananad's; ignore them. In a game the volume keys are still bananad's: it drives the amplifier and writes the level into RetroArch's own message line. `F` is RetroArch's menu button in a game, so brightness there is Select+volume, not F+volume. |
+| Buttons | evdev, one device: the MCU's `banana-pad` gamepad (the board DT binds `banana,pad`; `rsinput` is built but unbound). A = `BTN_EAST`, B = `BTN_SOUTH`, X = `BTN_NORTH`, Y = `BTN_WEST`, d-pad = `BTN_DPAD_*`, L/R = `BTN_TL`/`BTN_TR`, L2/R2 = `BTN_TL2`/`BTN_TR2`, Start/Select = `BTN_START`/`BTN_SELECT`, F = `BTN_MODE`. Read it, never grab it (`EVIOCGRAB`): bananad reads the same device for the power button and the volume keys. The volume keys (`KEY_VOLUMEUP/DOWN`) and F + volume (brightness) are bananad's; ignore them. In a game the volume keys are still bananad's: it drives the amplifier and writes the level into RetroArch's own message line. `F` is RetroArch's menu button in a game, so brightness there is Select+volume, not F+volume. |
 | Sound | ALSA device `default`, which is **PipeWire** (`bananad` writes `/run/banana/asound.conf`; `/etc/asound.conf` points at it). The card is the WCD937x codec with one mono AW88166 amp through the AudioReach (`q6apm`) DSP; **PipeWire + WirePlumber** own it and ACP brings it up from the RPC's UCM2 profile, so the menu, RetroArch and BananaTube all mix through the server and nothing hands the DSP's single frontend over. Three q6apm rules: the DSP takes an FE<->BE switch only while that front-end's graph is closed (the server re-applies the UCM verb immediately before it opens the PCM), the sink must not idle-suspend (it stays `RUNNING`), and a core can abort (`SIGABRT`, exit 134) if a stream open races a graph teardown -- `run-retroarch` retries the start on 134. |
 | CPU | Six Cortex-A55 (`policy0`) and two Cortex-A78 (`policy6`); `banana-perf` sets every policy before the game starts. An emulator that lowers a policy's `scaling_max_freq` must put it back on exit. |
 | Clock | The kernel's; the time zone is in `TZ`. |
@@ -44,9 +44,11 @@ The launcher runs in its own session (`setsid`), with signals at their defaults 
   (Settings > Sleep & power, `wake_audio_fast` in `banana/bananad.conf`, off by default) keeps the server running
   through the sleep instead: the game's stream never goes away, so sound is there on the first frame, at ~12 mA more
   while asleep. The panel comes back on
-  by itself (the kernel's DRM resume restores the last framebuffer), so no modeset is needed on wake.
-- **Quitting**: a hotkey of RetroArch's own (F + Start; `quit_press_twice` is off). On exit, banana-ui reopens the
-  panel and records the play (anything over 5 s). Exit code 0 is a normal quit; anything else is logged.
+  through `Display::restore()` on the fd banana-ui already holds: it re-asserts DRM master, re-modesets and re-arms
+  the compositor, so nothing is closed or reopened on wake.
+- **Quitting**: a hotkey of RetroArch's own (F + Start; `quit_press_twice` is off). On exit, banana-ui reaps the
+  game, keeps the panel it never gave up, redraws the menu and records the play (anything over 5 s). Exit code 0 is a
+  normal quit; anything else is logged.
 - **Shutdown while playing**: a long power press or an empty battery sends `SIGTERM` to the process group and waits
   up to 5 s for saves to be written before powering off. Write saves on `SIGTERM`.
 
@@ -172,7 +174,7 @@ it starts.
 ## The Dreamcast
 
 **Flycast** is the core (`systems.conf`'s `[dreamcast]`, run by `run-retroarch flycast`). It needs a real BIOS --
-`dc_boot.bin` and `dc_flash.bin` in `banana/bios` on the card -- and reads `.chd`/`.gdi`/`.cdi` images. Master System
+`dc_boot.bin` and `dc_flash.bin` in `bios/` on the card -- and reads `.chd`/`.gdi`/`.cdi` images. Master System
 and Game Gear are not Flycast: they share the Mega Drive's Genesis Plus GX core (`systems.conf`'s `[mastersystem]`
 and `[gamegear]`). Four things are Banana Pocket's rather than the core's:
 
@@ -211,7 +213,7 @@ The Spectrum expects a **keyboard**, which this handheld has not: the core maps 
 for user 1 by default, so the d-pad and A/X/Y (fire) play the many joystick games, and **SELECT** raises the core's
 own on-screen keyboard for the ones that want a typed command (L1/R1 are RETURN and SPACE). RetroArch's own Controls
 and Core Options change all of it. The machine is a core option too (`fuse_machine`, 48K by default); the 48K, 128K,
-+2 and +3 are built into the core, while the Pentagon and Scorpion clones need their ROMs in `banana/bios/fuse`
++2 and +3 are built into the core, while the Pentagon and Scorpion clones need their ROMs in `bios/fuse`
 (RetroArch's system directory, the core's `fuse/` subdirectory), which is what `systems.conf`'s comment above the
 system says.
 
@@ -223,7 +225,7 @@ core pick, which is not offered: it is the one Spectrum core in the image.
 Three more systems run their libretro cores through `run-retroarch` with no per-system setup of their own:
 
 - **PC Engine / TurboGrafx-16** (`[pcengine]`, `mednafen_pce_fast` -- Beetle PCE Fast): HuCards and PC Engine CD. A
-  CD game needs its System Card BIOS in `banana/bios` (RetroArch's system directory): `syscard3.pce` (Super CD-ROM2)
+  CD game needs its System Card BIOS in `bios/` (RetroArch's system directory): `syscard3.pce` (Super CD-ROM2)
   for most games, `syscard2.pce` or `syscard1.pce` for the older ones. A PCE pad is a d-pad and two buttons, which is
   what this handheld has.
 - **Atari 2600** (`[atari2600]`, `stella2014`): one stick and one button -- the whole Atari 2600 pad -- on Stella
@@ -243,11 +245,11 @@ Five more shelves, all through `run-retroarch` with no per-system setup:
   buttons and a menu button; no BIOS.
 - **WonderSwan** (`[wonderswan]`, `mednafen_wswan` -- Beetle WonderSwan): the WonderSwan and the Color. Its pad is a
   d-pad turned 45 degrees, which the core maps from the RetroPad's; no BIOS.
-- **Atari Lynx** (`[atarilynx]`, `handy`): needs the Lynx boot ROM `lynxboot.img` in `banana/bios` (RetroArch's
+- **Atari Lynx** (`[atarilynx]`, `handy`): needs the Lynx boot ROM `lynxboot.img` in `bios/` (RetroArch's
   system directory).
 - **Sega 32X** (`[sega32x]`) and **Sega CD** (`[segacd]`): no new core -- the 32X is the Mega Drive's PicoDrive and
   the Sega CD is Genesis Plus GX (the more accurate Mega CD core, where the Mega Drive's own shelf is PicoDrive).
-  The Sega CD needs a BIOS in `banana/bios`: `bios_CD_U.bin`, `bios_CD_E.bin` or `bios_CD_J.bin` for the region.
+  The Sega CD needs a BIOS in `bios/`: `bios_CD_U.bin`, `bios_CD_E.bin` or `bios_CD_J.bin` for the region.
 
 The three handheld cores are software and light (`powersave`); the 32X is the heavy one of the set (`performance`)
 and the Sega CD sits at `balanced`. None takes RetroAchievements.
