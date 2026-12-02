@@ -36,5 +36,40 @@ check "saves zip" "$(cc $U/download/saves.zip -o $T/s.zip; python3 -I -c "import
 check "cross-site refused" "$(cc -H 'Origin: http://evil' -o /dev/null -w "%{http_code}" -X POST --data-binary x "$U/upload/bios?name=a")" 403
 for i in 1 2 3 4 5 6; do cc -c $T/cj2 -b $T/cj2 -o /dev/null -d pin=0 $U/login; done
 check "rate limit" "$(curl -s -o /dev/null -w "%{http_code}" -d pin=$PIN $U/login)" 429
+
+# web up|down: the pidfile is trusted only while that number is the server. A pid is reused, so a file left by a
+# server that died (or was killed) must not make `down` signal whatever took its number, nor `up` report a page that
+# is not there. BANANA_RUN moves the pid, the PIN and the log; banana-web.py reads it too.
+echo "2. web up|down: the pidfile names the server, not whatever reused its number"
+R2=$T/run2; mkdir -p $R2; WEB=$HERE/system/rootfs/usr/libexec/banana/web
+yesno() { if eval "$1" 2>/dev/null; then echo yes; else echo no; fi; }
+sleep 60 & F=$!
+echo $F > $R2/web.pid; echo 000000 > $R2/web.pin
+BANANA_RUN=$R2 "$WEB" down
+check "down leaves a process that reused the number alone" "$(yesno "kill -0 $F")" yes
+check "down clears the stale pid and PIN" "$(yesno "[ ! -e $R2/web.pid ] && [ ! -e $R2/web.pin ]")" yes
+# `up` must not take that number for a running server either: it starts one, and the pidfile names it
+sleep 60 & G=$!
+echo $G > $R2/web.pid
+BANANA_RUN=$R2 "$WEB" up
+check "up starts a server instead of trusting the stale pid" "$(yesno "[ -f $R2/web.log ] && [ \"$(cat $R2/web.pid 2>/dev/null)\" != $G ]")" yes
+check "up does not signal the process that took the number" "$(yesno "kill -0 $G")" yes
+BANANA_RUN=$R2 "$WEB" down            # stops it again (its port may not have been free here)
+kill $F $G 2>/dev/null; wait $F $G 2>/dev/null
+# and a pidfile that does name the server is still signalled
+cp /bin/sleep $T/banana-web.py; "$T/banana-web.py" 60 & S=$!
+echo $S > $R2/web.pid
+BANANA_RUN=$R2 "$WEB" down
+check "down stops the server the pidfile names" "$(yesno "kill -0 $S")" no
+wait $S 2>/dev/null
+check "down clears its own pidfile" "$(yesno "[ -e $R2/web.pid ]")" no
+# a server that ignores SIGTERM: a stop that leaves it serving is not a stop
+printf '#!/bin/sh\ntrap "" TERM\nwhile :; do sleep 1; done\n' > $T/banana-web.py
+"$T/banana-web.py" 60 & I=$!
+echo $I > $R2/web.pid
+BANANA_RUN=$R2 "$WEB" down
+check "down stops a server that ignores SIGTERM" "$(yesno "kill -0 $I")" no
+wait $I 2>/dev/null
+
 [ $fail = 0 ] && echo "web-test: ok"
 exit $fail

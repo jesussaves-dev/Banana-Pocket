@@ -3,16 +3,50 @@
 # Python server (banana-web.py) with its own mDNS answer, behind a PIN it makes at start (/run/banana/web.pin, shown
 # in Settings > Network > Web page). Off until switched on there.
 #   web up | down
-PID=/run/banana/web.pid
+# BANANA_RUN moves the pid, the PIN and the log to another directory (the host test); banana-web.py reads it too.
+R=${BANANA_RUN:-/run/banana}
+PID=$R/web.pid
+mkdir -p "$R" 2>/dev/null
+
+# The pidfile names the server only while that number still runs banana-web.py: a pid is reused, so a file left by a
+# server that died would otherwise make `up` report a page nobody is serving and `down` kill whatever took the
+# number (SIGTERM). Prints the pid; fails when the file is stale.
+server_pid() {
+    p=$(cat "$PID" 2>/dev/null) || return 1
+    [ -n "$p" ] || return 1
+    kill -0 "$p" 2>/dev/null || return 1
+    tr '\000' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q 'banana-web\.py' || return 1
+    echo "$p"
+}
+
 case $1 in
 up)
-    [ -f $PID ] && kill -0 "$(cat $PID)" 2>/dev/null && exit 0
-    /usr/bin/python3 /usr/libexec/banana/banana-web.py >/run/banana/web.log 2>&1 &
-    echo $! > $PID
+    server_pid >/dev/null && exit 0
+    rm -f "$PID" "$R/web.pin"    # a stale pair: the new server makes its own PIN
+    /usr/bin/python3 /usr/libexec/banana/banana-web.py >"$R/web.log" 2>&1 &
+    echo $! > "$PID"
     ;;
 down)
-    [ -f $PID ] && kill "$(cat $PID)" 2>/dev/null
-    rm -f $PID /run/banana/web.pin
+    p=$(server_pid)
+    if [ -n "$p" ]; then
+        kill "$p" 2>/dev/null
+        # wait for it to go: an `up` right after this must not race the old listener for the port (a server that
+        # handles TERM goes at once; the cap keeps a wedged one from holding rcK up for long)
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+            kill -0 "$p" 2>/dev/null || break
+            sleep 0.1
+        done
+        # it did not take SIGTERM (a wedged handler): a stop that leaves the server serving is not a stop
+        if kill -0 "$p" 2>/dev/null; then
+            kill -KILL "$p" 2>/dev/null
+            sleep 0.3
+        fi
+    fi
+    # only the pair this stop names: a concurrent `up` may have written its own, and its PIN is its own
+    q=$(cat "$PID" 2>/dev/null)
+    if [ -z "$p" ] || [ -z "$q" ] || [ "$q" = "$p" ]; then
+        rm -f "$PID" "$R/web.pin"
+    fi
     ;;
 *) echo "usage: web up|down" >&2; exit 1 ;;
 esac
