@@ -2145,7 +2145,7 @@ static int selftest_pid(const char *dir)
 	char mine[32], path[600];
 	snprintf(mine, sizeof mine, "%d", (int)getpid());	/* a number that really is alive, so a kill(pid, 0) cache passes */
 	snprintf(path, sizeof path, "%s/%s", dir, mine);
-	mkdir(path, 0755);
+	int mine_made = mkdir(path, 0755) == 0;	/* only what we made is removed below */
 	snprintf(path, sizeof path, "%s/%s/comm", dir, mine);
 	FILE *f = fopen(path, "w");
 	if (f) { fputs("banana-ui\n", f); fclose(f); }
@@ -2159,11 +2159,25 @@ static int selftest_pid(const char *dir)
 
 	/* banana-ui came back under a new number: the scan finds it, not the old cached one */
 	snprintf(path, sizeof path, "%s/4242", dir);
-	mkdir(path, 0755);
+	int rest_made = mkdir(path, 0755) == 0;
 	snprintf(path, sizeof path, "%s/4242/comm", dir);
 	f = fopen(path, "w");
 	if (f) { fputs("banana-ui\n", f); fclose(f); }
 	printf("pid restarted: %d\n", ui_pid_in(dir) == 4242);
+
+	/* leave nothing behind (the default DIR is /tmp, and a leftover 4242 would win a later bare run's readdir) */
+	if (rest_made) {
+		snprintf(path, sizeof path, "%s/4242/comm", dir);
+		unlink(path);
+		snprintf(path, sizeof path, "%s/4242", dir);
+		rmdir(path);
+	}
+	if (mine_made) {
+		snprintf(path, sizeof path, "%s/%s/comm", dir, mine);
+		unlink(path);
+		snprintf(path, sizeof path, "%s/%s", dir, mine);
+		rmdir(path);
+	}
 	return 0;
 }
 
