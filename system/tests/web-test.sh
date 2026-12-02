@@ -55,13 +55,14 @@ BANANA_RUN=$R2 "$WEB" up
 check "up starts a server instead of trusting the stale pid" "$(yesno "[ -f $R2/web.log ] && [ \"$(cat $R2/web.pid 2>/dev/null)\" != $G ]")" yes
 check "up does not signal the process that took the number" "$(yesno "kill -0 $G")" yes
 BANANA_RUN=$R2 "$WEB" down            # stops it again (its port may not have been free here)
-kill $F $G 2>/dev/null; wait $F $G 2>/dev/null
+# the test's own cleanup: when a check above fails, its subject is still running and `wait` would block
+kill -KILL $F $G 2>/dev/null; wait $F $G 2>/dev/null
 # and a pidfile that does name the server is still signalled
 cp /bin/sleep $T/banana-web.py; "$T/banana-web.py" 60 & S=$!
 echo $S > $R2/web.pid
 BANANA_RUN=$R2 "$WEB" down
 check "down stops the server the pidfile names" "$(yesno "kill -0 $S")" no
-wait $S 2>/dev/null
+kill -KILL $S 2>/dev/null; wait $S 2>/dev/null
 check "down clears its own pidfile" "$(yesno "[ -e $R2/web.pid ]")" no
 # a server that ignores SIGTERM: a stop that leaves it serving is not a stop
 printf '#!/bin/sh\ntrap "" TERM\nwhile :; do sleep 1; done\n' > $T/banana-web.py
@@ -69,7 +70,7 @@ printf '#!/bin/sh\ntrap "" TERM\nwhile :; do sleep 1; done\n' > $T/banana-web.py
 echo $I > $R2/web.pid
 BANANA_RUN=$R2 "$WEB" down
 check "down stops a server that ignores SIGTERM" "$(yesno "kill -0 $I")" no
-wait $I 2>/dev/null
+kill -KILL $I 2>/dev/null; wait $I 2>/dev/null
 
 [ $fail = 0 ] && echo "web-test: ok"
 exit $fail
