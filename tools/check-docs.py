@@ -18,8 +18,9 @@ PREFIXES = ("docs/", "tools/", "ui/", "system/", "buildroot/", "app/", "site/")
 SCAN_EXT = (".md", ".html", ".c", ".h", ".cpp", ".py", ".sh", ".mk", ".in", ".conf", ".json")
 SCAN_DIRS = ("ui/src/", "system/", "tools/", "app/", "buildroot/package/", "site/", "docs/", ".github/")
 SKIP = ("docs/reports/", "ui/tests/golden/")
-# build outputs and local-only notes: named on purpose, never tracked
-ALLOW = ("ui/banana-ui", "ui/tests/out", "app/jukebox/jukebox", "tools/drm-plane-probe", "tools/route-probe", "tools/rpc-gpu-probe",
+# build outputs and local-only notes: named on purpose, never tracked. ui/rnds/ is the upstream parity copy AGENTS.md
+# names (it is not in the tree); ui/assets/refs/ holds the icon references tools/fetch-ref.py fetches (.gitignore)
+ALLOW = ("ui/banana-ui", "ui/tests/out", "ui/assets/refs", "ui/rnds", "app/jukebox/jukebox", "tools/drm-plane-probe", "tools/route-probe", "tools/rpc-gpu-probe",
          "docs/superpowers/", "output/",
          "app/src/main/res/")  # JorreFog/helios's tree, credited in THIRD_PARTY.md
 
