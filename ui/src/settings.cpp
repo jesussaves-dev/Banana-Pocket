@@ -577,7 +577,11 @@ namespace banana
 		// Wi-Fi: the address, if there is one
 		wifiInfo = "Off";
 		ip.clear();
-		std::string state = readLine("/sys/class/net/wlan0/operstate");
+		// A headless test runs on this machine, whose wlan0 is the machine's own -- a different address on every host,
+		// and the web page's QR code is built from it. BANANA_IP, when set (even empty), pins the address instead, and
+		// then the interface is not consulted at all (so an empty pin reads the same on every machine).
+		const char* pinned = getenv("BANANA_IP");
+		std::string state = pinned ? std::string() : readLine("/sys/class/net/wlan0/operstate");
 		if (!state.empty())
 		{
 			wifiInfo = state == "up" ? "Connected" : "Not connected";
@@ -587,14 +591,12 @@ namespace banana
 			if (fd >= 0 && ioctl(fd, SIOCGIFADDR, &ifr) == 0)
 			{
 				char addr[INET_ADDRSTRLEN];
-				if (inet_ntop(AF_INET, &((sockaddr_in*)&ifr.ifr_addr)->sin_addr, addr, sizeof addr))
-				{
-					ip = addr;
-					wifiInfo = "Connected: " + ip;
-				}
+				if (inet_ntop(AF_INET, &((sockaddr_in*)&ifr.ifr_addr)->sin_addr, addr, sizeof addr)) ip = addr;
 			}
 			if (fd >= 0) ::close(fd);
 		}
+		if (pinned) ip = pinned;
+		if (!ip.empty()) wifiInfo = "Connected: " + ip;
 		// two lines of the strip (~34 characters each): version and slot, then the model. Battery is in the status bar.
 		std::ostringstream a;
 		a << "Banana Pocket " << (version.empty() ? "dev" : version) << (slot.empty() ? "" : " (slot " + slot + ")") << ", " << (model.empty() ? "handheld" : model) << ".";
