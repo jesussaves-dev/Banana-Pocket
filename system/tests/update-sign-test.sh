@@ -44,7 +44,7 @@ echo "$out" | grep -q "another update is running" && ok "overlapping apply refus
 [ -d "$T/u/.unpack" ] && [ "$(cat "$T/run/update-status")" = "writing 5%" ] && ok "refused run left unpack and status" || bad "refused run touched state"
 BANANA_RUN=$T/run BANANA_UPDATES=$T/u sh "$UP" switch a 2>&1 | grep -q "another update" && ok "overlapping switch refused" || bad "overlapping switch ran"
 BANANA_RUN=$T/run BANANA_UPDATES=$T/u sh "$UP" prune >/dev/null 2>&1 && ok "prune skips quietly" || bad "prune errored under lock"
-kill $HOLD 2>/dev/null; pkill -f "sleep 31" 2>/dev/null; wait $HOLD 2>/dev/null; sleep 0.2
+kill $HOLD 2>/dev/null; pkill -f "sleep 31\$" 2>/dev/null; wait $HOLD 2>/dev/null; sleep 0.2
 # the lock is released after a failed run: the next one gets past it
 run "$T/p2" | grep -q "another update" && bad "lock stuck after a failure" || ok "lock released after failure"
 # a tar such as a release ships (banana-<board>-<version>.update.tar): unpacked, then the same gate. An archive with
@@ -63,4 +63,7 @@ run "$T/esc.update.tar" | grep -q "unsafe path" && ok "a tar that climbs out ref
 mkdir -p "$T/hard"; echo x > "$T/hard/f"; ln "$T/hard/f" "$T/hard/g"
 tar -cf "$T/hard.update.tar" -C "$T/hard" .
 run "$T/hard.update.tar" | grep -q "link or a special file" && ok "a tar with a hard link refused" || bad "a hard link accepted"
+mkdir -p "$T/fifo"; mkfifo "$T/fifo/pipe"
+tar -cf "$T/fifo.update.tar" -C "$T/fifo" . 2>/dev/null
+run "$T/fifo.update.tar" | grep -q "link or a special file" && ok "a tar with a fifo refused" || bad "a fifo accepted"
 exit $fails
