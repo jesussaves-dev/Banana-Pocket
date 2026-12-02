@@ -365,20 +365,28 @@ static pid_t pid_of(const char *pidfile)
 	return p;
 }
 
-/* banana-ui's pid, by its name in /proc. Cached: the scan ran on every wake and on every volume/brightness key's
- * OSD; it is repeated only when the cached pid has gone (banana-ui restarted) */
+/* A pid is a number the kernel reuses: after banana-ui is killed, the cached one can belong to another program, and
+ * SIGUSR1/SIGUSR2's default action is to kill it. So the cached pid counts only while /proc still calls it
+ * banana-ui -- not merely while the number is alive. (procdir is /proc in the daemon; --selftest pid points it at a
+ * scratch directory.) */
 static pid_t ui_pid_cache;
-static pid_t ui_pid(void)
+static pid_t ui_pid_in(const char *procdir)
 {
-	if (ui_pid_cache > 0 && kill(ui_pid_cache, 0) == 0) return ui_pid_cache;
-	DIR *d = opendir("/proc");
-	if (!d) return ui_pid_cache;
+	if (ui_pid_cache > 0) {
+		char path[320], comm[32] = "";
+		snprintf(path, sizeof path, "%s/%d/comm", procdir, (int)ui_pid_cache);
+		read_str(path, comm, sizeof comm);
+		if (!strcmp(comm, "banana-ui")) return ui_pid_cache;
+		ui_pid_cache = 0;	/* the number is someone else's now */
+	}
+	DIR *d = opendir(procdir);
+	if (!d) return 0;
 	struct dirent *e;
 	pid_t r = 0;
 	while (!r && (e = readdir(d))) {
 		if (!isdigit((unsigned char)e->d_name[0])) continue;
-		char path[300], comm[32];
-		snprintf(path, sizeof path, "/proc/%s/comm", e->d_name);
+		char path[320], comm[32] = "";
+		snprintf(path, sizeof path, "%s/%s/comm", procdir, e->d_name);
 		read_str(path, comm, sizeof comm);
 		if (!strcmp(comm, "banana-ui")) r = atoi(e->d_name);
 	}
@@ -386,6 +394,10 @@ static pid_t ui_pid(void)
 	if (r > 0) ui_pid_cache = r;
 	return r;
 }
+
+/* banana-ui's pid, by its name in /proc. Cached: the scan ran on every wake and on every volume/brightness key's
+ * OSD, so it is repeated only when the cached pid no longer is banana-ui (it restarted, or the number was reused) */
+static pid_t ui_pid(void) { return ui_pid_in("/proc"); }
 
 /* while banana-ui's compositor owns the panel it writes the 3D card file; the menu turns it into an overlay above a
  * client. A stopped compositor keeps the existing OSD/SHOW_MSG paths. */
@@ -2125,6 +2137,50 @@ static int selftest_cheevos(const char *dir)
 	return 0;
 }
 
+/* --selftest pid DIR: ui_pid()'s cache over a scratch "proc" directory -- a numeric directory and its comm file stand
+ * in for /proc/<pid>/comm. The point is the reuse rule: a cached number that now belongs to another program must not
+ * be handed out (bananad would SIGUSR1/SIGUSR2 it), and a banana-ui that restarted is found again. */
+static int selftest_pid(const char *dir)
+{
+	char mine[32], path[600];
+	snprintf(mine, sizeof mine, "%d", (int)getpid());	/* a number that really is alive, so a kill(pid, 0) cache passes */
+	snprintf(path, sizeof path, "%s/%s", dir, mine);
+	int mine_made = mkdir(path, 0755) == 0;	/* only what we made is removed below */
+	snprintf(path, sizeof path, "%s/%s/comm", dir, mine);
+	FILE *f = fopen(path, "w");
+	if (f) { fputs("banana-ui\n", f); fclose(f); }
+	ui_pid_cache = 0;
+	printf("pid found: %d\n", ui_pid_in(dir) == (pid_t)getpid());
+
+	/* the menu died and the kernel gave its number to another program */
+	f = fopen(path, "w");
+	if (f) { fputs("retroarch\n", f); fclose(f); }
+	printf("pid reused: %d\n", ui_pid_in(dir) == 0);
+
+	/* banana-ui came back under a new number: the scan finds it, not the old cached one */
+	snprintf(path, sizeof path, "%s/4242", dir);
+	int rest_made = mkdir(path, 0755) == 0;
+	snprintf(path, sizeof path, "%s/4242/comm", dir);
+	f = fopen(path, "w");
+	if (f) { fputs("banana-ui\n", f); fclose(f); }
+	printf("pid restarted: %d\n", ui_pid_in(dir) == 4242);
+
+	/* leave nothing behind (the default DIR is /tmp, and a leftover 4242 would win a later bare run's readdir) */
+	if (rest_made) {
+		snprintf(path, sizeof path, "%s/4242/comm", dir);
+		unlink(path);
+		snprintf(path, sizeof path, "%s/4242", dir);
+		rmdir(path);
+	}
+	if (mine_made) {
+		snprintf(path, sizeof path, "%s/%s/comm", dir, mine);
+		unlink(path);
+		snprintf(path, sizeof path, "%s/%s", dir, mine);
+		rmdir(path);
+	}
+	return 0;
+}
+
 static void volume(int dir)
 {
 	/* One volume, and it is the amplifiers' -- the system's, the way ROCKNIX's keys drive the default sink. The
@@ -2893,6 +2949,8 @@ int main(int argc, char **argv)
 	(void)argc; (void)argv;
 	if (argc > 2 && !strcmp(argv[1], "--selftest") && !strcmp(argv[2], "cheevos"))
 		return selftest_cheevos(argc > 3 ? argv[3] : "/tmp");
+	if (argc > 2 && !strcmp(argv[1], "--selftest") && !strcmp(argv[2], "pid"))
+		return selftest_pid(argc > 3 ? argv[3] : "/tmp");
 	if (argc > 1 && !strcmp(argv[1], "--selftest")) return selftest_hud();
 	openlog("bananad", LOG_PID, LOG_DAEMON);
 	load_conf("/etc/banana/bananad.conf", 0);
