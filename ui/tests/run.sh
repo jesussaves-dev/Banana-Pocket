@@ -329,6 +329,16 @@ for size in 640x557; do
     grep -q 'ssid="BadKey"' "$FX/data/wifi.conf" && { echo "FAIL $size: a 3-character WEP key was accepted"; fail=1; }
     grep -q 'wifi-scan WEP: secured=1 wep=1 unsupported=0' "$rlog" || { echo "FAIL $size: WEP scan flags are wrong"; fail=1; }
     grep -q 'wifi-scan WPA2-PSK-CCMP: secured=1 wep=0 unsupported=0' "$rlog" || { echo "FAIL $size: WPA scan flags are wrong"; fail=1; }
+    # a passphrase (or an SSID) holding a quote or a backslash is escaped as wpa_supplicant reads it: unescaped, the
+    # quote ends the value early and the whole block stops parsing. Its own data dir, so no later screen sees them.
+    mkdir -p "$OUT/wifi-esc"
+    "$HERE/banana-ui" --headless "$OUT/$size-" --size 640x557 --assets "$HERE/assets/rnds" \
+        --systems "$HERE/tests/systems.conf" --roms "$FX/roms" --data "$OUT/wifi-esc" \
+        --script 'wifi-add Corner"Bar ab"cd\ef wpa; wifi-add Plain abcdefgh wpa; wifi Corner"Bar up' 2>> "$rlog" ||
+        { echo "FAIL $size: banana-ui (wifi escaping) exited $?"; fail=1; }
+    grep -Fq 'ssid="Corner\"Bar"' "$OUT/wifi-esc/wifi.conf" || { echo "FAIL $size: an SSID's quote is not escaped"; fail=1; }
+    grep -Fq 'psk="ab\"cd\\ef"' "$OUT/wifi-esc/wifi.conf" || { echo "FAIL $size: a PSK's quote or backslash is not escaped"; fail=1; }
+    grep -q 'wifi Corner"Bar up: ok' "$rlog" || { echo "FAIL $size: the escaped SSID does not read back"; fail=1; }
     # resume: the boot decision (ready / missing / blocked) and the two consumers, through the script verb
     ROM="$FX/roms/ngp/Peel Quest.ngp"; RR=$FX/data/resume; RT=$FX/data/resume-tries
     resume_run() {	# resume_run <marker text or ""> <tries or ""> [take|cancel]

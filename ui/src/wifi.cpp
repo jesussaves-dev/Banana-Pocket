@@ -102,11 +102,21 @@ namespace banana
 			if (v.size() >= 2 && v[0] == '"')
 			{
 				size_t e = v.rfind('"');	// as wpa_supplicant reads it: up to the last quote
-				return e > 0 ? v.substr(1, e - 1) : "";
+				return e > 0 ? unescape(v.substr(1, e - 1)) : "";
 			}
 			std::string r;	// hex
 			for (size_t i = 0; i + 1 < v.size(); i += 2) r += (char)strtol(v.substr(i, 2).c_str(), nullptr, 16);
 			return r;
+		}
+
+		// a quoted value as wpa_supplicant reads it: \" and \\ are the escapes it knows, and a PSK may hold either
+		// (a passphrase is any 8..63 printable characters, a quote included) -- unescaped, one quote opens the value
+		// early and the whole block stops parsing
+		static std::string quoted(const std::string& v)
+		{
+			std::string s = "\"";
+			for (char c : v) { if (c == '"' || c == '\\') s += '\\'; s += c; }
+			return s + "\"";
 		}
 
 		static void readConf(const std::string& path, std::string& head, std::vector<Block>& blocks)
@@ -185,14 +195,14 @@ namespace banana
 			bool printable = true;
 			for (unsigned char c : n.ssid) if (c < 0x20 || c > 0x7e) printable = false;
 			std::string ssid;
-			if (printable) ssid = "\"" + n.ssid + "\"";
+			if (printable) ssid = quoted(n.ssid);
 			else { char h[3]; for (unsigned char c : n.ssid) { snprintf(h, sizeof h, "%02x", c); ssid += h; } }
 			std::string b = "network={\n\tssid=" + ssid + "\n";
 			if (n.wep) b += "\tkey_mgmt=NONE\n\twep_key0=\"" + password + "\"\n\twep_tx_keyidx=0\n";
 			else if (!n.secured) b += "\tkey_mgmt=NONE\n";
 			else
 			{
-				b += "\tpsk=\"" + password + "\"\n";
+				b += "	psk=" + quoted(password) + "\n";
 				if (n.saeOnly) b += "\tkey_mgmt=SAE\n\tieee80211w=2\n";
 			}
 			b += "\tpriority=" + std::to_string(top + 1) + "\n}\n";
