@@ -12,7 +12,9 @@ export BANANA_THEMES="$HERE/../system/rootfs/usr/share/banana/themes"
 # The menu's own address is its wlan0's (SIOCGIFADDR), and this test runs on a developer's machine, whose wlan0 is a
 # different address on every host -- while the web page's QR code is made from it. Pin it to the address the fake
 # wifi reports (tests/fake-wifi.sh), so the QR screens are the same everywhere and their goldens mean something.
-export BANANA_IP=192.168.1.23
+# BANANA_IP in the environment still wins ('=' assigns only when unset; an empty value renders banana.local).
+: "${BANANA_IP=192.168.1.23}"
+export BANANA_IP
 OUT=${OUT:-$HERE/tests/out}
 FX=$OUT/fixture
 rm -rf "$OUT"; mkdir -p "$OUT"
