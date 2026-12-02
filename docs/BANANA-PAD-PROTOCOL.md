@@ -1,8 +1,9 @@
 # Pad MCU serial protocol (for `banana-pad`)
 
-Status: draft 1, task K4.1. Written for the clean-room `banana-pad` driver
+Status: implemented (task K4.1, kernel 0.4); this is the protocol as built, kept as the driver's reference.
+Written for the clean-room `banana-pad` driver
 (`docs/PLAN_CUSTOM_KERNEL.md` §K4). Source: observed behaviour of the existing
-`rsinput` driver (patches 0015 and 0041, by Philippe Simons and Jacob Cook), read for what it
+`rsinput` driver (patches 0018 and 0043, by Philippe Simons and Jacob Cook), read for what it
 sends, accepts and reports. `banana-pad` is written from this document, not from that code.
 
 Items marked **UNVERIFIED** are read off the old driver but never confirmed against the MCU. The
@@ -168,16 +169,15 @@ split across chunks. `banana-pad` does proper stream framing:
 
 ## 8. Device-tree contract
 
-`banana-pad` keeps the existing binding so DTs need no change while both drivers exist:
-`compatible = "gamepad,rsinput"` is claimed by whichever driver is built in. During the "old driver
-stays selectable" period the new driver must use a separate compatible (proposed
-`banana,pad`) and the DT picks one. Properties: `gamepad-name`, `gamepad-bus/vid/pid/rev`,
+`banana-pad` binds `compatible = "banana,pad"`, and both board DTs name it
+(`sm4450-retroid-pocket-classic*.dts`); the old `rsinput` driver's `gamepad,rsinput` is not used by the board DTs.
+Properties: `gamepad-name`, `gamepad-bus/vid/pid/rev`,
 `digital-triggers`, `invert-x/-y/-rx/-ry`, `axis-range`, `trigger-left-deadzone`,
 `trigger-right-deadzone`, `vdd-supply`, `reset-gpios`, `enable-gpios`, `boot-gpios`.
 
 ## 9. Hardware findings and open questions
 
-Verified on a Retroid Pocket Classic (kernel 7.2.0-Bananix0.4, `banana,pad` bound to serdev0-0, 3756
+Verified on a Retroid Pocket Classic at K4.1 (kernel 7.2.0-Bananix0.4, `banana,pad` bound to serdev0-0, 3756
 frames, 0 bad bytes, dmesg clean). Input device Bus/Vendor/Product, KEY and ABS=1b match the old
 `rsinput` baseline; only Phys differs (empty).
 

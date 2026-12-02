@@ -13,18 +13,18 @@ There is no udev. A module is loaded only by one of these, in this order:
 
 | When | Who | Modules | Notes |
 |---|---|---|---|
-| rcS, 0.84 s | `etc/init.d/rcS:78` | `qcom_q6v5_pas qcom_q6v5 qcom_sysmon qcom_common` | ADSP remoteproc; rcS then waits for `running` |
-| rcS, 1.08 s | `rcS:88` | `snd-q6dsp-common snd-q6apm q6apm-dai q6apm-lpass-dais q6prm q6prm-clocks` | DSP services first: q6apm's 5 s GPR wait is on the critical path |
-| rcS, 1.10 s | `rcS:90` | `snd-soc-lpass-macro-common snd-soc-lpass-{rx,tx,va}-macro soundwire-qcom` | SoundWire takes its iface clock from the RX macro |
-| rcS, 1.13 s | `rcS:92` | `snd-soc-wcd-common snd-soc-wcd-mbhc snd-soc-wcd-classh snd-soc-wcd937x snd-soc-aw88261` | see §4.2: aw88261 binds nothing |
-| rcS, 1.17 s | `rcS:94-95` | `snd-soc-qcom-common`, `snd-soc-sc8280xp` | machine driver; card appears at 5.44 s |
-| rcS, 5.47 s | `rcS:105` | `pwm-fan qcom_battmgr` | see §4.1: pwm-fan binds since K4.3 |
-| background | `rcS:126` | `ath10k_snoc` | Wi-Fi, WCN3950 (`qcom,wcn3990-wifi`) |
-| bananad start | `system/bananad/bananad.c:1897` | `pm8xxx_vibrator` | FF input for the rumble pulse |
-| USB hotplug | `bananad.c:2025` (`load_driver`) | whatever a `usb:` MODALIAS names (xpad, USB serial…) | external pads/adapters; K1.2 keeps a USB-HID/pad module set |
+| rcS, 0.84 s | `etc/init.d/rcS:85` | `qcom_q6v5_pas qcom_q6v5 qcom_sysmon qcom_common` | ADSP remoteproc; rcS then waits for `running` |
+| rcS, 1.08 s | `rcS:101` | `snd-q6dsp-common snd-q6apm q6apm-dai q6apm-lpass-dais q6prm q6prm-clocks` | DSP services first: q6apm's 5 s GPR wait is on the critical path |
+| rcS, 1.10 s | `rcS:103` | `snd-soc-lpass-macro-common snd-soc-lpass-{rx,tx,va}-macro soundwire-qcom` | SoundWire takes its iface clock from the RX macro |
+| rcS, 1.13 s | `rcS:105` | `snd-soc-wcd-common snd-soc-wcd-mbhc snd-soc-wcd-classh snd-soc-wcd937x snd-soc-aw88261` | see §4.2: aw88261 binds nothing |
+| rcS, 1.17 s | `rcS:107-108` | `snd-soc-qcom-common`, `snd-soc-sc8280xp` | machine driver; card appears at 5.44 s |
+| rcS, 5.47 s | `rcS:123` | `pwm-fan qcom_battmgr` | see §4.1: pwm-fan binds since K4.3 |
+| background | `rcS:144` | `ath10k_snoc` | Wi-Fi, WCN3950 (`qcom,wcn3990-wifi`) |
+| bananad start | `system/bananad/bananad.c:2432` | `pm8xxx_vibrator` | FF input for the rumble pulse |
+| USB hotplug | `bananad.c:2555` (`load_driver`) | whatever a `usb:` MODALIAS names (xpad, USB serial…) | external pads/adapters; K1.2 keeps a USB-HID/pad module set |
 | Settings > File sharing | `usr/libexec/banana/share:10` | `ksmbd` | unloaded again when sharing goes off |
 
-**rcS's order is a hardware dependency** (its comments at `rcS:70-77`): K1.2 keeps the whole audio stack and Wi-Fi as
+**rcS's order is a hardware dependency** (its comments at `rcS:76-84`): K1.2 keeps the whole audio stack and Wi-Fi as
 modules so this order still holds.
 
 Modules pulled in only as dependencies (visible in `lsmod`, no `modprobe` of their own): `qcom_pil_info`,
@@ -75,8 +75,8 @@ Modules pulled in only as dependencies (visible in `lsmod`, no `modprobe` of the
 |---|---|
 | `MMC_SDHCI_MSM` | `sdhci_msm`, `mmc/mmcblk` (microSD: whole OS) |
 | `SQUASHFS`, `SQUASHFS_LZ4` | root (`rootfstype=squashfs`) |
-| `VFAT_FS` + `NLS_CODEPAGE_437`, `NLS_ISO8859_1` | `/boot` (p1, `rcS:67`); the NLS pair are vfat's default codepage and iocharset, which a mount without `codepage=`/`iocharset=` needs (the K1.2 config missed them and `/boot` stopped mounting) |
-| `EXFAT_FS` | `/data` (p4, `rcS:53`); `rcS:59` falls back to "whatever the kernel can mount" (FAT32) |
+| `VFAT_FS` + `NLS_CODEPAGE_437`, `NLS_ISO8859_1` | `/boot` (p1, `rcS:74`); the NLS pair are vfat's default codepage and iocharset, which a mount without `codepage=`/`iocharset=` needs (the K1.2 config missed them and `/boot` stopped mounting) |
+| `EXFAT_FS` | `/data` (p4, `rcS:60`); `rcS:66` falls back to "whatever the kernel can mount" (FAT32) |
 | `DEVTMPFS(_MOUNT)`, `TMPFS`, `PROC_FS`, `SYSFS`, `DEVPTS` | `rcS:5-17` |
 | `EXT4_FS`, `F2FS_FS` | **nothing mounts them** — drop in K1.2 |
 
@@ -133,12 +133,12 @@ Modules pulled in only as dependencies (visible in `lsmod`, no `modprobe` of the
 
 1. **The fan did not bind in 0.8.0 (fixed in K4.3, kernel 0.7).** The DT fan takes `pwms = <&pm6450_pwm …>`
    (`sm4450-retroid-pocket-classic-revq.dts:32`), whose node is `compatible = "qcom,pm6450-pwm"`; no driver matched it, so
-   pwm-fan deferred forever. Patches 0048/0049 add `pm6450-pwm` to `leds-qcom-lpg` (`LEDS_QCOM_LPG=y`). The PM6450 LPG
+   pwm-fan deferred forever. Patch 0049 adds `pm6450-pwm` to `leds-qcom-lpg` (`LEDS_QCOM_LPG=y`). The PM6450 LPG
    has no 76.8 MHz clock source (stock `pwm-qti-lpg` stops at 19.2 MHz; selecting 76.8 MHz left the channel dead), so
    `hi_res_clk_count = 4` clamps the clock table. On device: `pwmchip0`, `hwmon` `pwmfan`, `e841` clk_sel 3 (as on
    Android), tach 11231 rpm at `pwm1=180`.
 2. **`snd_soc_aw88261` binds nothing.** The amps are `awinic,aw88166` (`…-common.dtsi:1745,1755`), bound by the
-   built-in `SND_SOC_AW88166`. Drop `SND_SOC_AW88261` and its `modprobe` in rcS:92 (rcS change = a separate task, it is
+   built-in `SND_SOC_AW88166`. Drop `SND_SOC_AW88261` and its `modprobe` in rcS:105 (rcS change = a separate task, it is
    not a K1 file).
 3. **Dead weight already identified:** `EXT4_FS`, `F2FS_FS`, `SERIAL_8250`, `USB_CONFIGFS_ECM/RNDIS`; to check:
    `QCOM_LLCC`, `MFD_QCOM_PM8008`, `QCOM_WDT`, `DRM_AUX_(HPD_)BRIDGE`, `INPUT_JOYDEV` (enabled, nothing bound; the
@@ -178,7 +178,7 @@ reported. Most of that difference is defaults that are worth keeping (below).
 | `JOYSTICK_XPAD`, `USB_STORAGE`, `USB_SERIAL`, `USB_ACM` | =m | Their aliases are `usb:…`, so bananad loads them by MODALIAS. |
 | `QCOM_LLCC`, `MFD_QCOM_PM8008`, `QCOM_WDT` (+`WATCHDOG`), `INPUT_JOYDEV` | **dropped** | Neither mainline `sm4450.dtsi` nor the board dts has an llcc, pm8008 or watchdog node. Nothing opens `/dev/input/js*` (banana-ui reads evdev, RetroArch uses udev). |
 | `DRM_AUX_BRIDGE`, `DRM_AUX_HPD_BRIDGE` | =y via select | `PHY_QCOM_QMP_COMBO` selects them: the USB-C DP altmode chain. |
-| `SENSORS_PWM_FAN` | =m, kept | rcS:105 modprobes it. It binds nothing until the PWM provider has a driver (§4 finding 1). |
+| `SENSORS_PWM_FAN` | =m, kept | rcS:123 modprobes it. It binds since K4.3: patch 0049 adds the PM6450 PWM provider (§4). |
 | `linux-qemu.fragment` | now carries `ARM_AMBA`, `PCI`, `PCI_HOST_GENERIC`, `PCI_MSI`, `VIRTIO_MENU`, `VIRTIO_PCI`, `VIRTIO_CONSOLE`, `VIRTIO_NET` | It used to rely on linux-rocknix.config for these. Without them its virtio-gpu, PL011 and SDHCI-PCI lines resolve to off, and `tools/qemu-boot.sh` gets no console or root disk. |
 
 ### Check
@@ -188,7 +188,9 @@ reported. Most of that difference is defaults that are worth keeping (below).
 3. Confirm every `=` line and every `is not set` line across the three files held.
 4. Run `savedefconfig`. Every line it prints must already be in one of the three files.
 
-Kernel tree: linux-7.2 plus the board's 49 patches, with Buildroot's `aarch64-linux-` toolchain.
+Kernel tree: K1.2 was built on linux-7.2 plus the board's 49 patches, with Buildroot's `aarch64-linux-` toolchain.
+The live tree is linux-7.3 with 50 patches (`KERNEL_SOURCE`) and the external Bootlin toolchain; the counts and
+line references in this document are the 0.8.0/K1.2 snapshot.
 
 | | 0.8.0 baseline | K1.2a draft (allnoconfig, no fragment) | K1.2 (Buildroot flow) |
 |---|---|---|---|

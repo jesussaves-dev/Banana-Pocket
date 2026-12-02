@@ -25,8 +25,8 @@ the normal look. If a theme file cannot be read, the menu quietly uses Dark and 
 `pocket-terminal.json`) — and the originals live in `/usr/share/banana/themes` on the handheld. Copy one, rename it,
 and edit that. A file on the card with an example's name replaces that example.
 
-**Picking it up.** **Settings ▸ Display & sound ▸ Theme** lists every theme by its `name`. If you change a file
-the menu is already using, pick the theme again to reload it.
+**Picking it up.** **Settings ▸ Display & sound ▸ Theme** lists the themes of the selected **Style** by their `name`.
+If you change a file the menu is already using, pick the theme again to reload it.
 
 ## 1. The quick one: change the colours
 
@@ -95,9 +95,9 @@ Pictures are PNG or JPEG, at most 4096 pixels a side. A file that is missing sim
 one part. Sounds change the next time the menu starts.
 
 The RNDS theme's own system icons are 32×32 pixel art (transparent background, a 1px outline, flat fills) under
-`ui/assets/rnds/icons/`, picked per system by `ui/assets/rnds/systems.cfg`. The drawn ones (and the dedicated
-`gamegear`, `dreamcast`, `pcengine`, `atari2600`, `c64`, `zxspectrum`) come from `tools/gen-icons.py`, which writes
-them from code so they stay consistent; run it with no arguments to redraw them in place.
+`ui/assets/rnds/icons/`, picked per system by `ui/assets/rnds/systems.cfg`. `tools/gen-icons.py` draws
+`pcengine`, `atari2600`, `sega32x`, `segacd`, `ngp`, `wonderswan` and `atarilynx` from code so they stay consistent
+(run it with no arguments to redraw them in place); the rest come from the override icons or the Console Icon Pack.
 
 ## 2. The big one: rearrange the menu
 

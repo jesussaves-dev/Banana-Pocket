@@ -96,7 +96,7 @@ Power off, put the card in a computer: a **BANANA** drive with `roms/`, `bios/`,
 
 - Games go in **`roms/<system>`** — `roms/gba`, `roms/snes`, `roms/psx`, and so on (the folder names are in
   `banana/README.txt`, and each shelf says where its games go when it is empty).
-- **BIOS** files go in **`banana/bios`** for the systems that need one: Dreamcast (`dc_boot.bin`, `dc_flash.bin`),
+- **BIOS** files go in **`bios/`** at the top of the card for the systems that need one: Dreamcast (`dc_boot.bin`, `dc_flash.bin`),
   Sega CD (`bios_CD_U.bin` / `_E` / `_J`), PC Engine CD (`syscard3.pce`), Atari Lynx (`lynxboot.img`).
 - **Box art** is fetched by the menu itself over Wi-Fi (Settings → System → Box art).
 

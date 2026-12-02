@@ -3,6 +3,10 @@
 Written 2026-11-10 · status: **approved, in progress on branch `kernel` (2026-11-16)** · owner decision still needed
 per phase before it merges to `main`.
 
+> **Snapshot note (2026-12-02):** the live kernel is mainline `v7.3` with tag `banana-7.3-6` and 50 patches; the
+> patch numbers, counts and `7.2` references below describe the plan's original 7.2 stack. The live task board is
+> `docs/KERNEL-TASKS.md`; current patch generation is in `docs/KERNEL-REPO.md`.
+
 ## Versioning and milestones (2026-11-16)
 
 The Banana kernel has its **own version line, separate from the distro's `VERSION`**. It starts at **0.1** because it
@@ -10,7 +14,7 @@ is a young branch off mainline, and becomes **1.0** when it replaces the current
 
 - **Version file:** `buildroot/board/retroid-pocket-classic/KERNEL_VERSION` (one line, e.g. `0.1`).
 - **`uname -r`:** `<mainline>-Bananix<kver>`, e.g. `7.2.0-Bananix0.1` (`CONFIG_LOCALVERSION`, set from the file; K8).
-- **Tags:** `kernel-v0.1`, `kernel-v0.2`, … `kernel-v1.0` (distro tags stay `v0.8.x`).
+- **Tags:** `kernel-v0.1`, `kernel-v0.2`, … at each shipped kernel milestone (currently through `kernel-v0.4`); distro tags carry on independently (`v1.0.1` is current).
 - **Branch:** all kernel work lands on `kernel`; each task gets its own short branch off it (`kernel-k0-report`,
   `kernel-k1-config`, …; git cannot nest `kernel/…` under a branch named `kernel`) and merges back by PR. `kernel` merges into `main` only at a milestone the owner approves.
 
@@ -68,8 +72,8 @@ Three facts frame every recommendation below:
 |---|---|---|
 | Kernel source | `linux-7.2.tar.xz` from kernel.org (`BR2_LINUX_KERNEL_CUSTOM_TARBALL`) | mainline |
 | Config | `linux-rocknix.config`: **8,565 lines, ~2,011 `=y`, 267 `=m`** — ROCKNIX's whole distro config | ROCKNIX |
-| Config fragments | `linux-banana.fragment` (47 lines), `linux-qemu.fragment` (17) | **Banana** |
-| Patches | `linux-patches/`: **45**, ~4,700 added lines | **34 named outside authors** (23 by one SM4450 bring-up author, sunshineinabox; the 2,152-line interconnect driver is Qualcomm's), **2 Banana** (0062, 0063), **9 Tom's own** (0011, 0018, 0030, 0046–0049, 0051, 0052: no `From:` line, Tom's work per the owner, 2026-11-10); none of the 45 is by Jorre |
+| Config fragments | `linux-banana.fragment` (55 lines), `linux-qemu.fragment` (25) | **Banana** |
+| Patches | `linux-patches/`: **45 at the 7.2 import**, ~4,700 added lines | **34 named outside authors** (23 by one SM4450 bring-up author, sunshineinabox; the 2,152-line interconnect driver is Qualcomm's), **2 Banana's own** (the aw88166 audio patches, old-dir numbers 0062/0063), **9 Tom's own** (0011, 0018, 0030, 0046–0049, 0051, 0052: no `From:` line, Tom's work per the owner, 2026-11-10); none of the 45 is by Jorre |
 | Device tree | `dts/qcom/sm4450-retroid-pocket-classic*.dts[i]`: 3,328 lines, BSD-3-Clause | adapted, in-tree here |
 | Kernel image | `Image` ~**30.7 MB** (slot status), plus modules | — |
 | Bootloader | OpenABL (`arm-efi`, `extlinux.conf`) | OpenABL project |
@@ -81,7 +85,7 @@ The patches by area (what each phase would touch):
 | SoC enablement (clocks, regulators, power domains, interconnect, IOMMU, PHYs, remoteproc) | 0002–0008, 0011–0014, 0017–0018, 0022, 0040–0043, 0060 | ~2,600 | generic SM4450 support; belongs upstream |
 | Display + GPU (DPU, a613, panel CH13726A) | 0001, 0009, 0010, 0015, 0019 | ~500 | panel timings are this device's |
 | Input (rsinput pad, touch power) | 0016, 0059, 0061 | ~810 | the pad driver is the device's identity |
-| Audio (I2S clocks, AW88166, WCD937x, SoundWire, q6apm) | 0030–0034, 0039, 0056, 0062, 0063 | ~480 | two are Banana's |
+| Audio (I2S clocks, AW88166, WCD937x, SoundWire, q6apm) | 0030–0034, 0039, 0056 | ~480 | |
 | Wi-Fi/Bluetooth, USB-C, battery | 0024, 0045–0049, 0051–0054 | ~290 | |
 | Scheduler hints (cpu capacity, energy model in DT) | 0057 | 17 | |
 
@@ -130,12 +134,12 @@ Banana's, with the generic SoC support still community code on its way upstream.
   2. A `tools/kernel-report.sh` that records: `Image` size, module count/size, `dmesg` time to init, rcS marks,
      `lsmod`, `/proc/config.gz` (needs `CONFIG_IKCONFIG_PROC=y`), and which drivers actually probed
      (`/sys/bus/*/drivers/*/`).
-- **Verify:** a report for the shipped 0.8.0 kernel in `docs/reports/kernel-baseline-<date>.txt`.
+- **Verify:** a report for the shipped 0.8.0 kernel in `docs/reports/kernel-report-<version>-<slot>-<date>.txt`.
 - **Stop if:** OpenABL has no fallback and you are not comfortable re-flashing the card — then every later phase uses
   the slot method only.
 
 ### K1 — Banana's own kernel config · M
-- **Goal:** replace `linux-rocknix.config` (8,565 lines, written for many devices) with `banana_rpc_defconfig`, built
+- **Goal:** replace `linux-rocknix.config` (8,565 lines, written for many devices) with `banana_retroid_pocket_classic_defconfig`, built
   up from `allnoconfig`, where every enabled option is there for a reason this device has.
 - **Files:** new `board/retroid-pocket-classic/linux-banana.config` (+ a short `docs/KERNEL-CONFIG.md` that groups and
   explains the options); `BR2_LINUX_KERNEL_CUSTOM_CONFIG_FILE` in the defconfig; keep `linux-qemu.fragment` for the

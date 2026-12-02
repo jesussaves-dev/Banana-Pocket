@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jesussaves-dev/Banana-Pocket/releases/tag/v0.8.0"><img src="docs/readme/download.png" alt="Download 0.8" height="44"></a>
+  <a href="https://github.com/jesussaves-dev/Banana-Pocket/releases/latest"><img src="docs/readme/download.png" alt="Download the latest release" height="44"></a>
 </p>
 
 **Banana Pocket** is the little operating system for the **Retroid Pocket Classic**. Since 0.7 its menu is a street.
@@ -195,9 +195,11 @@ flowchart LR
     M -- "overlay plane" --> P
 ```
 
-- **The game** goes through one GPU pass that turns it the right way up for the portrait-mounted panel (the plane
-  can't rotate in hardware, [measured](docs/ARCHITECTURE.md#3-ui-engine-banana-ui)). Any window size is letterboxed, and the pass is
-  **bit-exact**: a 1-pixel LCD grid comes out as a 1-pixel LCD grid.
+- **The game** is a Wayland client, and its frame reaches the portrait panel in one of two ways. A GL client goes
+  through one GPU pass that turns it the right way up (the plane can't rotate,
+  [measured](docs/ARCHITECTURE.md#3-ui-engine-banana-ui)); any window size is letterboxed, and the pass is
+  **bit-exact**: a 1-pixel LCD grid comes out as a 1-pixel LCD grid. A Vulkan core draws the frame already turned
+  (`run-retroarch` sets `video_rotation 3`) and the compositor presents it 1:1, with no pass at all.
 - **Banana's layer** (volume and brightness, the battery, achievements, the pause menu) sits on the overlay plane.
   When nothing is showing, that plane is switched off entirely.
 - **System shaders** (Settings > Shaders) cost the GPU nothing. A CRT, aperture-grille or LCD mask rides on the
@@ -246,7 +248,7 @@ along you are. Press **X** on a game for its own options: the emulator and shade
 
 Get the image and the update package from
 [the Releases page](https://github.com/jesussaves-dev/Banana-Pocket/releases). The full walkthrough (the **OpenABL**
-bootloader, the Android root and unlock to install it, writing the card, the first boot) is in
+bootloader, writing the card, the first boot) is in
 **[`docs/INSTALL.md`](docs/INSTALL.md)**.
 
 The quick way is two steps: the [install page](https://jesussaves-dev.github.io/Banana-Pocket/install.html) flashes the
@@ -292,8 +294,8 @@ console. The boot test drives it through the first boot, a game, an A/B update a
 sh tools/qemu-boot.sh output/retroid-pocket-classic/images/banana-retroid-pocket-classic.img.gz qemu-out
 ```
 
-Screenshots and logs land in `qemu-out/`. Add `--interactive` for a window you can press buttons in (arrows,
-Enter = **A**, …).
+Screenshots and logs land in `qemu-out/`. Pass `--interactive` in place of the out directory for a window you can
+press buttons in (arrows, Enter = **A**, …).
 
 ### Working on the handheld
 

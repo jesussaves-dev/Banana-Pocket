@@ -56,8 +56,9 @@ default app icon until an override is added (docs/THEMES.md, docs/ICONS.md).
 - `POCKET_FULLSCREEN=1`
 - `POCKET_ROM_DIRS=/data/roms/gba:/data/roms/gbc:/data/roms/gb`, the card folders of the `gba`, `gbc` and `gb` systems (a system's folder defaults to its id under `/data/roms`).
 
-Save data and settings live in `/data/banana/pokedaisy` (`--data`); `HOME` is `/data/banana/pokedaisy/home`, as the
-root filesystem is read-only. The log is `/data/banana/logs/pokedaisy.log`, with
+Save data and settings live in the per-app data folder banana-ui exports as `BANANA_APP_DATA`
+(`/data/banana/appdata/pokedaisy`); launched outside the menu, the script falls back to `/data/banana/pokedaisy`.
+`HOME` is `<that folder>/home`, as the root filesystem is read-only. The log is `/data/banana/logs/pokedaisy.log`, with
 the previous run in `.1`. The script runs the host in its own process group, forwards `TERM`/`INT`/`HUP` to it, and
 kills any stragglers on exit, so sleep (`SIGSTOP`/`SIGCONT`) and quitting behave as in docs/EMULATORS.md.
 

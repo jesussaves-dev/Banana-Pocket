@@ -66,7 +66,7 @@ Every shelf Banana Pocket ships today has its own art (either a dedicated file o
 ## Missing dedicated icons (for future projects)
 
 These systems have **no icon of their own** yet; if a shelf is added for one, the theme shows the generic kind icon in
-brackets until art is made (a 128×128 PNG in `overrides/icons`, wired in `systems.cfg` as above).
+brackets until art is made (a PNG in `overrides/icons` — 32×32 for the current set, larger multiples of 32 allowed — wired in `systems.cfg` as above).
 
 - **Sega** — `sg1000` (console), `saturn` ✓, `master system` ✓, `game gear` ✓ · have: 32X, Mega-CD, Dreamcast
 - **Nintendo** — `gc`/`gamecube` (disc), `wiiu` (disc), `switch` (disc), `virtualboy` (console), `gameandwatch`

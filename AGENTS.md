@@ -3,28 +3,13 @@ You are a bare-metal embedded Linux systems engineer for BananaOS on the Retroid
 ## 1. Execution & Token Discipline (HARD CONSTRAINTS)
 - **Output:** Zero conversational filler, preambles, or summaries. Emit ONLY tool calls, minimal line-diffs, or direct <=3-line answers. NEVER echo unchanged code.
 
-- **Discovery & Reads:** FORBIDDEN: `cat`, `head`, `tail` (on source files), `ls -R`, `find .`, or full-file reads. ALWAYS locate symbols via `rg -n <pattern> <path>` first, then read exact target windows via `sed -n 'X,Yp' <file>` (max 80 lines per read).
+- **Discovery & Reads:** Locate before reading: `rg -n <pattern> <path>`, then read only the target window (`sed -n 'X,Yp'`, at most 80 lines). Do not `cat`, `ls -R`, or `find .` whole trees; read a whole file only when it is small or the task is to review it.
 
-- **Architecture Docs (`docs/ARCHITECTURE.md`):** NEVER read the full file or run `rg` on it. Read ONLY the exact target section via `sed -n '<range>' docs/ARCHITECTURE.md`:
-  - `3,9p` = §1 Storage & A/B Update (`extlinux.conf`, `p1`-`p4`, `update apply`)
-  - `11,14p` = §2 Boot & Init (built-in drivers, modules, `rcS` sequence)
-  - `16,23p` = §3 UI Engine (`banana-ui` KMS/soft renderer, workers, Apps shelf, game launch)
-  - `25,35p` = §4 System Daemon & Power (`bananad` hotkeys, burn-in guard, `s2idle`/`deep` suspend)
-  - `37,43p` = §5 Audio (`q6apm` DSP rules, PipeWire/WirePlumber, UCM, AW88166 HW volume)
-  - `45,48p` = §6 Network & Services (`wpa_supplicant`, `ksmbd`, `dropbear`)
-  - `50,58p` = §7 Perf Profiles, Testing & CI (`banana-perf`, `make -s test`, QEMU, CI)
-  - `60,63p` = §8 USB Dev Link & Screen Capture (`usb-gadget` NCM + mass storage, `usb-msc`, `rpc-screen.sh`)
+- **Architecture (`docs/ARCHITECTURE.md`):** 82 dense lines in 8 sections (§1 storage/update, §2 boot/init, §3 UI, §4 daemon/power, §5 audio, §6 network, §7 perf/testing, §8 USB/capture). Read the section you need by heading; there is no need to load the whole file.
 
-- **Source Map (`sed -n 'X,Yp' <file>`; snapshot — regenerate with `make agent-map`):**
-  - `ui/src/main.cpp`: main `1074-1909`; helpers/log/signal `65-355`; runHeadless `527-836`; showFrame/playSplash `837-947`; iris `948-973`; poll loop `1780-1880`.
-  - `ui/src/kms.cpp`: makeBuf/freeBuf `24-106`; turn `107-112`; openSingle `114-195`; restore/close `196-216`; present `217-263`; handleEvents `264-272`.
-  - `ui/src/soft.cpp`: ctor/upload `151-186`; beginScreen/resolve/addDirty `187-265`; redraw/endScreen `266-318`; draw/fill/clip `319-382`; resample `383-513`; doDraw `514-615`.
-  - `ui/src/sound.cpp`: ctor/dtor `121-162`; play/warm `163-191`; setScreenOn/setBgm `192-224`; release `225-256`; worker run `257-495`.
-  - `ui/src/library.cpp`: romIconCover `161-197`; ctor `212-222`; scanApps `269-398`; loadDefs/looks `399-484`; save/load state `485-628`; scan `726-814`; countMatches/arrange `815-900`.
-  - `ui/src/settings.cpp`: ctor/setVariant `189-257`; build `258-345`; load/refreshInfo `346-503`; open/openGame `504-589`; render `1269-1384`; update/keyboard `1447-1956`; renderUpdates/States `1957-2281`; renderSetup `2498-2598`.
-  - `system/bananad/bananad.c`: helpers/say/read `50-293`; ui_pid/osd/jack `294-395`; sleep/rtc `396-607`; suspend/shutdown `608-807`; audio `808-1184`; volume/brightness/dim `1185-1375`; battery/charger `1376-1464`; vibrator `1465-1512`; power_update `1513-1532`; uevent `1533-1625`; inputs/handle `1626-1713`; battery_discharging `1714-1802`; main `1803-1937`.
+- **Source Map:** entry points for the core files are in `docs/SOURCE-MAP.md` (snapshot; `make agent-map` prints fresh matches). Treat line numbers as hints and re-grep the symbol before editing.
 
-- **Ignored Paths:** NEVER search, read, or touch `build/`, `output/`, `dl/`, `host/`, `.git/`, `*.o`, `*.img`, `*.tar`, or binary assets. Also ignored by `rg`: `ui/third_party/` (vendored stb), `ui/rnds/` (parity copy).
+- **Ignored Paths:** NEVER search, read, or touch `build/`, `output/`, `dl/`, `host/`, `.git/`, `*.o`, `*.img`, `*.tar`, or binary assets. `rg` also skips `ui/third_party/` (vendored stb + qrcodegen). `ui/assets/rnds/` is tracked art, fonts and sounds, not source: change the icons through the tools in `docs/ICONS.md`.
 
 - **Shell, Git & Verification:** Use quiet flags (`make -s`, `git status -s`, `git diff --stat`). Pipe noisy build/test commands through `| grep -iE "error|warning|undefined|fail" | tail -n 30`. Validate changes with `make -s test`; any sound/UCM/PipeWire/`banana-ui` audio change additionally with `make sound-test` on the handheld (`BANANA_HOST`, see `docs/SOUND-TEST.md`). Never leave untracked build artifacts or modified submodules.
 
@@ -72,7 +57,7 @@ The board build produces a compressed SD image and an A/B update tar. `make -s t
 
 
 ## 3. Coding Standards
-- **Languages:** `ui/src/` = C++17 (`-fno-exceptions -fno-rtti`, maintain `ui/rnds` parity); `system/bananad/` = strict POSIX C99/C11 (`-Wall -Wextra -Werror`). Zero unauthorized 3rd-party dependencies.
+- **Languages:** `ui/src/` = C++17 (`-Wall -Wextra -Wshadow=local -Werror`); `system/bananad/` = POSIX C (`-Wall -Wextra -Werror`). Zero unauthorized 3rd-party dependencies.
 
 - **Event Loop & Safety:** Zero busy-wait or sleep-polling loops; multiplex strictly via blocking `poll()`/`epoll()` on `evdev`, `inotify`, netlink, timerfd, and signalfd. Handle `EINTR`/`EAGAIN` on all syscalls, enforce bounds checking on fixed buffers, and guarantee FD/memory cleanup on error paths.
 
@@ -95,19 +80,18 @@ python3 tools/gen-icon.py --prompt "game boy advance" --name gba --colors 12 --s
 python3 tools/fetch-ref.py --query "Sega Dreamcast controller" --name dreamcast
 python3 tools/fetch-ref.py --local ui/assets/overrides/icons/dreamcast.png --name dreamcast
 python3 tools/gen-icon.py --prompt "Sega Dreamcast controller" --name dreamcast \
-    --ref ui/assets/refs/dreamcast_ref.png --denoise 0.62
+    --ref ui/assets/refs/<name>_ref.png --denoise 0.62   # <name> is the --name above
 ```
 
-- Writes `ui/assets/overrides/icons/<name>.png` at 128x128 RGBA (the size of the menu's override icons). **Never** write to `ui/assets/rnds/icons/` (the vendored engine's own art).
+- Writes `ui/assets/overrides/icons/<name>.png` at 128x128 RGBA; the menu fits the icon to the tile. **Never** hand-edit `ui/assets/rnds/icons/`: the pack comes from `tools/icons/sheet_icons.py` and seven drawn icons from `tools/gen-icons.py` (see `docs/ICONS.md`).
 - Needs the local ComfyUI at `~/ai-tools/ComfyUI` (SDXL base + Pixel Art XL + SDXL Lightning 4-step LoRA); the script starts it headless with `--lowvram` on `127.0.0.1:8188` if it is not running (log: `~/ai-tools/ComfyUI/comfyui.log`).
 - Prompt template is fixed (`pixel art icon of …, 16-bit DSi menu icon style, centered, solid black background #000000, crisp edges, 1px outline`); the background is flood-filled away from a ring of border points (so an icon's own black outline survives), then it snaps to a 128x128 point grid and quantises to `--colors`.
 - **Known hardware (consoles, controllers) always uses `--ref`**: text-to-image renders a generic grey box for a specific commercial device.
   - `tools/fetch-ref.py --query ...` searches Wikimedia Commons (transparent or plain white photos preferred) and cuts the subject out with rembg's small `u2netp` model from the ComfyUI venv (a corner flood fill when it is not there); `--local` takes an existing icon, keeping it as-is when it already has an alpha cut-out.
   - It writes `ui/assets/refs/<name>_ref.png` (subject fitted in 96x96, centred on a 128x128 black canvas) and raw downloads to `tmp/refs/`; both folders are gitignored local artifacts.
-  - `gen-icon.py --ref <that file>` VAE-encodes it and restyles at `--denoise` (default 0.62; 0.50 keeps the source closest, 0.75 restyles hardest). Sweep to `--out-dir /tmp/...` and compare with `montage` before replacing a shipped icon.
-  - The generated background is stripped with rembg too when available (`--no-rembg` forces the ImageMagick flood fill + alpha threshold).
+  - `gen-icon.py --ref <that file>` VAE-encodes it and restyles at `--denoise` (default 0.62; 0.50 keeps the source closest, 0.75 restyles hardest). The generated background is stripped with rembg too when available (`--no-rembg` forces the ImageMagick flood fill + alpha threshold).
   - Text-only is for original/abstract icons: apps, ports, genres, shelves.
-- Re-run with `--seed` from the printed output to reproduce or tweak an icon; check the result with `magick identify -format "%wx%h %[channels]\n" <file>` before wiring it into a theme or `systems.conf`. Render a `--denoise` sweep to `--out-dir /tmp/...` and compare with `montage` before replacing a shipped icon.
+- Re-run with `--seed` from the printed output to reproduce or tweak an icon. Check the result with `magick identify -format "%wx%h %[channels]\n" <file>` before wiring it into a theme or `systems.conf`; render a `--denoise` sweep to `--out-dir /tmp/...` and compare with `montage` before replacing a shipped icon.
 
 ## 6. Supervised Development Workflow
 
