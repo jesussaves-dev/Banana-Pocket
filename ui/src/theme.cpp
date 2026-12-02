@@ -24,6 +24,7 @@ namespace banana
 		const std::string& s;
 		size_t i = 0;
 		bool ok = true;
+		int depth = 0;	// nesting cap: a card-supplied theme is untrusted, and this reader is recursive (json.cpp's 64)
 		explicit Json(const std::string& t) : s(t) {}
 		void ws() { while (i < s.size() && (isspace((unsigned char)s[i]) || s[i] == '/')) { if (s[i] == '/') skipComment(); else i++; } }
 		void skipComment()	// // and /* */ comments are allowed in a theme (JSON itself has none)
@@ -51,7 +52,7 @@ namespace banana
 			ws();
 			if (i >= s.size()) { ok = false; return; }
 			if (s[i] == '"') { out[key] = str(); return; }
-			if (s[i] == '{') { object(key, out); return; }
+			if (s[i] == '{') { if (++depth > 64) { ok = false; return; } object(key, out); depth--; return; }
 			if (s[i] == '[') { int d = 0; do { if (s[i] == '[') d++; else if (s[i] == ']') d--; else if (s[i] == '"') { str(); continue; } i++; } while (i < s.size() && d > 0); return; }
 			size_t b = i;
 			while (i < s.size() && (isalnum((unsigned char)s[i]) || s[i] == '.' || s[i] == '-' || s[i] == '+')) i++;
