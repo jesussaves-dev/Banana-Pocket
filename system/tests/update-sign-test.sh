@@ -47,4 +47,11 @@ BANANA_RUN=$T/run BANANA_UPDATES=$T/u sh "$UP" prune >/dev/null 2>&1 && ok "prun
 kill $HOLD 2>/dev/null; pkill -f "sleep 31" 2>/dev/null; wait $HOLD 2>/dev/null; sleep 0.2
 # the lock is released after a failed run: the next one gets past it
 run "$T/p2" | grep -q "another update" && bad "lock stuck after a failure" || ok "lock released after failure"
+# prune clears a download update-check left half-written (*.part) once it is a day old, and keeps a fresh one
+rm -f "$T/run/update-status"; flock -w 5 "$T/run/update.lock" true   # (prune skips quietly while the lock is held)
+: > "$T/u/banana-b-9.9.9.update.tar.part"; touch -d '2 days ago' "$T/u/banana-b-9.9.9.update.tar.part"
+: > "$T/u/banana-b-9.9.8.update.tar.part"
+BANANA_RUN=$T/run BANANA_UPDATES=$T/u sh "$UP" prune >/dev/null 2>&1
+[ ! -e "$T/u/banana-b-9.9.9.update.tar.part" ] && ok "prune removes a day-old partial download" || bad "day-old partial download kept"
+[ -e "$T/u/banana-b-9.9.8.update.tar.part" ] && ok "prune keeps a fresh partial download" || bad "fresh partial download removed"
 exit $fails

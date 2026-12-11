@@ -174,7 +174,7 @@ prune)
     # Every release leaves a ~240 MB package in banana/updates and nothing removed them (31 packages, 6.9 GB once).
     # Run after a good boot (rcS, a couple of minutes in): keep the two newest and the running version's own package
     # (a reapply without Wi-Fi), delete the rest. Not while an update is being written or downloaded; a partial
-    # download (*.new) only once it is a day old.
+    # download (update-check's *.part, or an older *.new) only once it is a day old.
     [ -d "$UPDATES" ] || exit 0
     case "$(cat $STATUS 2>/dev/null)" in writing*|verifying*|unpacking*|downloading*|checking*) exit 0 ;; esac
     pgrep -f "update apply" >/dev/null 2>&1 && exit 0
@@ -195,7 +195,8 @@ prune)
         rm -f "$f" && n=$((n + 1))
         echo "$(date '+%Y-%m-%d %H:%M:%S') pruned $(basename "$f")" >> /data/banana/logs/updates.log
     done
-    find "$UPDATES" -maxdepth 1 -name '*.update.tar.new' -mtime +0 -exec rm -f {} \; 2>/dev/null
+    find "$UPDATES" -maxdepth 1 \( -name '*.update.tar.part' -o -name '*.update.tar.new' \) -mtime +0 \
+        -exec rm -f {} \; 2>/dev/null
     echo "update: pruned $n package(s)"
     ;;
 *) echo "usage: update list | apply <package> | switch [a|b] | status | prune" >&2; exit 2 ;;
